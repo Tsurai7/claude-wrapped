@@ -4,15 +4,14 @@
 import { h, svg } from '../core/dom.js';
 import { blurIn, reveal, hide, wait, stagger, animate, tween, ease, EASE_CSS } from '../core/anim.js';
 import { layer } from '../gl/background.js';
-import { num, plural, usd, pct, g } from '../core/format.js';
+import { num, dec, usd, pct } from '../core/format.js';
+import { tr } from '../i18n/index.js';
 import { statement, countIn } from './templates.js';
 
-const billions = (n) => (n / 1e9).toLocaleString('ru-RU', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-
-// "38,5 миллиарда" for billions, "450 миллионов" below a billion.
+// "38,5 миллиарда" / "38.5 billion" for billions, "450 миллионов" / "450 million" below a billion.
 const tokenScale = (n) => (n >= 1e9
-  ? { v: n / 1e9, digits: 1, unit: (v) => (Math.abs(v - Math.round(v)) > 0.05 ? 'миллиарда' : plural(Math.round(v), 'миллиард', 'миллиарда', 'миллиардов')) }
-  : { v: n / 1e6, digits: n >= 1e7 ? 0 : 1, unit: (v) => (v >= 10 || Math.abs(v - Math.round(v)) < 0.05 ? plural(Math.round(v), 'миллион', 'миллиона', 'миллионов') : 'миллиона') });
+  ? { v: n / 1e9, digits: 1, unit: (v) => tr('tokens.unitBillion', { v }) }
+  : { v: n / 1e6, digits: n >= 1e7 ? 0 : 1, unit: (v) => tr('tokens.unitMillion', { v }) });
 
 export const tokens = {
   id: 'tokens',
@@ -22,12 +21,12 @@ export const tokens = {
   layer: () => layer('blobs', 'ember'),
   build({ data }) {
     const t = data.tokens;
-    const l = h('p.label.c-ember', 'Токенов за год');
+    const l = h('p.label.c-ember', tr('tokens.label'));
     const n = h('div.hero-num.c-ember.tok-num', '0');
     const sc = tokenScale(t.total);
     const unit = h('p.tok-unit.c-ember', sc.unit(sc.v));
-    const out = t.output >= 1e6 ? h('b', `${num(Math.round(t.output / 1e6))} млн`) : h('b', num(t.output));
-    const c = t.output ? h('p.sub.c-ember', 'Из них Claude сам написал ', out, '.') : null;
+    const out = t.output >= 1e6 ? h('b', tr('tokens.millions', { n: num(Math.round(t.output / 1e6)) })) : h('b', num(t.output));
+    const c = t.output ? h('p.sub.c-ember', tr('tokens.outPre'), out, tr('tokens.outPost')) : null;
     hide(l, n, unit, c);
     const wrap = h('div.bignum.tokens', l, n, unit, c);
     wrap.refs = { l, n, unit, c, v: sc.v, digits: sc.digits };
@@ -37,7 +36,7 @@ export const tokens = {
     const x = el.querySelector('.tokens').refs;
     reveal(x.l, {}, signal);
     await wait(300, signal);
-    await countIn(x.n, x.v, { format: (v) => v.toLocaleString('ru-RU', { minimumFractionDigits: x.digits, maximumFractionDigits: x.digits }), signal });
+    await countIn(x.n, x.v, { format: (v) => dec(v, x.digits), signal });
     await reveal(x.unit, { gap: 60 }, signal);
     if (x.c) await reveal(x.c, { delay: 150, gap: 25 }, signal);
   },
@@ -53,14 +52,14 @@ export const cost = {
     const t = data.tokens, u = data.user;
     const paid = (u.planPrice || 0) * 12;
     const ratio = paid ? t.apiCostUSD / paid : 0;
-    const l = h('p.label.c-gold', 'По ценам API это стоило бы');
+    const l = h('p.label.c-gold', tr('cost.label'));
     const n = h('div.hero-num.c-gold.cost-num', '$0');
     const c = ratio >= 1.05
-      ? h('p.sub.c-gold', `Подписка ${u.plan} стоит ${usd(paid)} в год. `,
-        h('b', `Она окупилась в ${ratio.toLocaleString('ru-RU', { maximumFractionDigits: 1 })} раза.`))
+      ? h('p.sub.c-gold', `${tr('cost.plan', { plan: u.plan, paid: usd(paid) })} `,
+        h('b', tr('cost.paidOff', { ratio: dec(ratio, 0, 1) })))
       : paid
-        ? h('p.sub.c-gold', `Подписка ${u.plan} стоит ${usd(paid)} в год.`)
-        : h('p.sub.c-gold', 'Столько стоили бы те же токены при оплате API по тарифам Anthropic.');
+        ? h('p.sub.c-gold', tr('cost.plan', { plan: u.plan, paid: usd(paid) }))
+        : h('p.sub.c-gold', tr('cost.noPlan'));
     const coins = h('div.coins', Array.from({ length: 14 }, (_, i) => h('i', { style: { left: `${4 + ((i * 37) % 92)}%`, animationDelay: `${(i * 0.23) % 2.2}s` } }, '$')));
     hide(l, n, c, coins);
     const wrap = h('div.bignum.cost', coins, l, n, c);
@@ -86,9 +85,9 @@ export const usage = {
   layer: () => layer('none'),
   build({ data }) {
     const u = data.usage;
-    const l = h('p.label.c-cyan', `Ты ${g('открывал', 'открывала')} /usage, чтобы проверить лимиты`);
+    const l = h('p.label.c-cyan', tr('usage.label'));
     const n = h('div.hero-num.c-cyan', '0');
-    const unit = h('p.tok-unit.c-cyan', plural(u.checks, 'раз', 'раза', 'раз'));
+    const unit = h('p.tok-unit.c-cyan', tr('usage.times', { n: u.checks }));
     // weekly-limit history as a line that draws itself
     const pts = (u.samples || []).slice().sort((a, b) => a[0] - b[0]);
     let chart = null;
@@ -100,13 +99,13 @@ export const usage = {
       chart = h('div.usage-chart.c-cyan',
         svg('svg', { viewBox: `0 -6 ${W} ${H + 12}`, preserveAspectRatio: 'none' },
           svg('line', { x1: 0, x2: W, y1: 0, y2: 0, class: 'limit' }), path),
-        h('div.usage-legend', h('span', 'Расход недельного лимита, %'), h('span.limit-tag', '100%')));
+        h('div.usage-legend', h('span', tr('usage.legend')), h('span.limit-tag', '100%')));
       chart.refs = { path };
     }
     const grid = h('div.mini-stats',
-      [[u.clears, `раз ты ${g('очищал', 'очищала')} контекст (/clear)`], [u.resumes, `раз ${g('возвращался', 'возвращалась')} к старой сессии`], [u.modelSwitches, `раз ${g('менял', 'меняла')} модель`], [u.weeklyMaxed, plural(u.weeklyMaxed, 'неделя, когда лимит кончился', 'недели, когда лимит кончился', 'недель, когда лимит кончился')]]
+      [[u.clears, 'usage.clears'], [u.resumes, 'usage.resumes'], [u.modelSwitches, 'usage.models'], [u.weeklyMaxed, 'usage.maxed']]
         .filter(([v]) => v > 0)
-        .map(([v, t]) => h('div', h('b', num(v)), h('span', t))));
+        .map(([v, key]) => h('div', h('b', num(v)), h('span', tr(key, { n: v })))));
     hide(l, n, unit, chart, grid.children);
     const wrap = h('div.bignum.usage', l, n, unit, chart, grid);
     wrap.refs = { l, n, unit, chart, grid, v: u.checks };
@@ -136,13 +135,13 @@ export const mantra = {
   layer: () => layer('ribbon', 'haze', { amount: 0.7 }),
   build({ data }) {
     const w = data.words;
-    const l = h('p.label.c-lilac', `Фраза, которую ты ${g('писал', 'писала')} чаще всего`);
-    const quote = h('blockquote.mantra-text', `«${w.mantra.text}»`);
+    const l = h('p.label.c-lilac', tr('mantra.label'));
+    const quote = h('blockquote.mantra-text', tr('mantra.quote', { text: w.mantra.text }));
     const times = h('div.mantra-times', `×${num(w.mantra.n)}`);
     const wy = w.wordOfYear || { word: '', n: 0 };
-    const wl = h('p.label.c-coral.word-label', wy.word ? `Слово, которое ты ${g('писал', 'писала')} чаще всего` : '');
+    const wl = h('p.label.c-coral.word-label', wy.word ? tr('word.label') : '');
     const word = h('div.word-of-year', wy.word);
-    const wn = h('p.sub.c-coral', wy.word ? `${wy.n} ${plural(wy.n, 'раз', 'раза', 'раз')}` : '');
+    const wn = h('p.sub.c-coral', wy.word ? tr('word.times', { n: wy.n }) : '');
     hide(l, quote, times, wl, word, wn);
     const wrap = h('div.mantra', l, quote, times, wl, word, wn);
     wrap.refs = { l, quote, times, wl, word, wn };
@@ -168,14 +167,14 @@ export const commits = {
   skip: (d) => !d.commits?.claude,
   build({ data }) {
     const c = data.commits;
-    const l = h('p.label.c-mint', 'Claude стоит соавтором в');
+    const l = h('p.label.c-mint', tr('commits.label'));
     const n = h('div.hero-num.c-mint', '0');
-    const unit = h('p.tok-unit.c-mint', plural(c.claude, 'коммите', 'коммитах', 'коммитах'));
-    const diff = h('div.diff', h('span.add', `+${num(c.added)}`), h('span.del', `−${num(c.removed)}`), h('small.diff-unit', 'строк'));
+    const unit = h('p.tok-unit.c-mint', tr('commits.unit', { n: c.claude }));
+    const diff = h('div.diff', h('span.add', `+${num(c.added)}`), h('span.del', `−${num(c.removed)}`), h('small.diff-unit', tr('commits.lines')));
     // show repos under the project's display name (a folder may be "untitled folder")
     const repoName = (repo) => data.projects.top.find((p) => p.path?.endsWith(`/${repo}`))?.name || repo;
-    const most = c.top?.[0] ? ` Больше всего в ${repoName(c.top[0].repo)}: ${num(c.top[0].commits)}.` : '';
-    const share = h('p.sub.c-mint', `Это ${pct(c.claude / (c.total || c.claude))} всех твоих коммитов за год, в ${c.repos} ${plural(c.repos, 'репозитории', 'репозиториях', 'репозиториях')}.${most}`);
+    const most = c.top?.[0] ? ` ${tr('commits.most', { repo: repoName(c.top[0].repo), n: num(c.top[0].commits) })}` : '';
+    const share = h('p.sub.c-mint', `${tr('commits.share', { share: pct(c.claude / (c.total || c.claude)), repos: c.repos })}${most}`);
     hide(l, n, unit, diff, share);
     const wrap = h('div.bignum.commits', l, n, unit, diff, share);
     wrap.refs = { l, n, unit, diff, share, v: c.claude };
@@ -200,7 +199,7 @@ export const artifacts = {
   skip: (d) => !d.artifacts?.count,
   build({ data }) {
     const a = data.artifacts;
-    const titles = a.titles.length ? a.titles : ['Артефакт'];
+    const titles = a.titles.length ? a.titles : [tr('artifacts.fallback')];
     const lines = [0, 1, 2, 3, 4, 5].map((i) => {
       const row = titles.filter((_, j) => j % 6 === i);
       const items = [...row, ...row, ...row].map((t) => h('span', t));
@@ -208,9 +207,8 @@ export const artifacts = {
     });
     const wall = h('div.artifact-wall', lines);
     const n = h('div.hero-num.c-lime.art-num', String(a.count));
-    const l = h('h2.display.c-lime', `${plural(a.count, 'артефакт', 'артефакта', 'артефактов')} ты ${g('опубликовал', 'опубликовала')} с Claude`);
-    const kinds = { page: ['страница', 'страницы', 'страниц'], doc: ['документ', 'документа', 'документов'], slides: ['презентация', 'презентации', 'презентаций'], design: ['дизайн', 'дизайна', 'дизайнов'], data: ['таблица', 'таблицы', 'таблиц'] };
-    const k = h('p.sub.c-lime', Object.entries(a.kinds).sort((x, y) => y[1] - x[1]).map(([kk, v]) => `${v} ${kinds[kk] ? plural(v, ...kinds[kk]) : kk}`).join(', ') + '.');
+    const l = h('h2.display.c-lime', tr('artifacts.title', { n: a.count }));
+    const k = h('p.sub.c-lime', Object.entries(a.kinds).sort((x, y) => y[1] - x[1]).map(([kind, n]) => tr('artifacts.kind', { kind, n })).join(', ') + '.');
     hide(wall, n, l, k);
     const wrap = h('div.artifacts', wall, h('div.art-front', n, l, k));
     wrap.refs = { wall, n, l, k };
@@ -236,12 +234,12 @@ export const lineup = {
   build({ data }) {
     const models = (data.models || []).slice(0, 5);
     const skills = data.skills?.top?.slice(0, 3) || [];
-    const l = h('p.label.c-gold', `Модели, с которыми ты ${g('работал', 'работала')}`);
+    const l = h('p.label.c-gold', tr('lineup.label'));
     const bars = models.map((m) => h('div.bar-row',
       h('div.bar-name', MODEL_NAMES(m.model)),
       h('div.bar-track', h('div.bar-fill', { style: { '--w': `${Math.max(2, m.share * 100)}%` } })),
       h('div.bar-val', pct(m.share))));
-    const sk = skills.length ? h('p.sub.c-gold', `Чаще всего ты ${g('запускал', 'запускала')} скиллы `, skills.map((s, i) => [h('b', `/${s.name}`), ` ×${s.n}${i < skills.length - 1 ? ', ' : '.'}`]).flat()) : null;
+    const sk = skills.length ? h('p.sub.c-gold', tr('lineup.skills'), skills.map((s, i) => [h('b', `/${s.name}`), ` ×${s.n}${i < skills.length - 1 ? ', ' : '.'}`]).flat()) : null;
     hide(l, bars, sk);
     const wrap = h('div.lineup', l, ...bars, sk);
     wrap.refs = { l, bars, sk };

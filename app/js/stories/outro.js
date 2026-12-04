@@ -9,6 +9,7 @@ import { ico } from '../ui/chrome.js';
 import { shareSummary } from '../ui/share.js';
 import { projectImage } from './artists.js';
 import { coverUrl } from '../ui/cover.js';
+import { tr } from '../i18n/index.js';
 
 // The card's picture: the top project, or the top session's cover without projects.
 const heroImage = (data, size) => (data.projects?.top?.[0]
@@ -24,8 +25,8 @@ export const outro = {
   build({ data }) {
     const mark = spark({ size: 120, gradient: ['#f7c948', '#9bd04a', '#5a6cff', '#7b4dff'], grow: 0, stroke: 0.2 });
     const year = h('div.holo-year', String(data.meta.year));
-    const t = h('h2.display.c-lilac', `Это был твой ${data.meta.year} год с Claude`);
-    const s = h('p.sub.c-lilac', 'Дальше итоговая карточка. Её можно сохранить.');
+    const t = h('h2.display.c-lilac', tr('outro.title', { year: data.meta.year }));
+    const s = h('p.sub.c-lilac', tr('outro.sub'));
     hide(year, t, s);
     const wrap = h('div.statement.outro', h('div.outro-logo', mark, year), t, s);
     wrap.refs = { mark, year, t, s };
@@ -48,12 +49,12 @@ export const summary = {
   mood: { energy: 0.7 },
   layer: () => layer('none'),
   cta: {
-    label: 'Поделиться',
+    get label() { return tr('share.cta'); }, // read when the button is shown, after the language is set
     async onClick({ data, root }) {
       const btn = root.querySelector('.cta .pill-btn');
-      if (btn) btn.textContent = 'Рисую…';
+      if (btn) btn.textContent = tr('share.drawing');
       const how = await shareSummary(data, { imageSrc: heroImage(data, 600) });
-      if (btn) { btn.textContent = how === 'shared' ? 'Готово' : 'Скачано ✓'; setTimeout(() => { btn.textContent = 'Поделиться'; }, 2500); }
+      if (btn) { btn.textContent = tr(how === 'shared' ? 'share.done' : 'share.saved'); setTimeout(() => { btn.textContent = tr('share.cta'); }, 2500); }
     },
   },
   build({ data }) {
@@ -61,11 +62,11 @@ export const summary = {
     const pic = h('div.sc-pic', h('img', { src: heroImage(data, 600), alt: '' }));
     const col = (title, items) => h('div.sc-col', h('small', title), items.map((t, i) => h('div', h('i', `${i + 1}`), h('span', t))));
     const cols = h('div.sc-cols',
-      col('Топ-проекты', (data.projects?.top || []).slice(0, 5).map((p) => p.name)),
-      col('Топ-сессии', (data.songs?.top5 || []).slice(0, 5).map((s) => s.title)));
+      col(tr('summary.projects'), (data.projects?.top || []).slice(0, 5).map((p) => p.name)),
+      col(tr('summary.sessions'), (data.songs?.top5 || []).slice(0, 5).map((s) => s.title)));
     const stats = h('div.sc-stats',
-      h('div', h('small', 'Минут с Claude'), h('b.big', num(data.minutes.total))),
-      h('div', h('small', 'Главная тема'), h('b', data.genres.top[0]?.name || '')));
+      h('div', h('small', tr('summary.minutes')), h('b.big', num(data.minutes.total))),
+      h('div', h('small', tr('summary.topic')), h('b', data.genres.top[0]?.name || '')));
     const card = h('div.summary-card', head, pic, cols, stats);
     hide(card);
     const wrap = h('div.summary', card);
@@ -87,10 +88,10 @@ export const party = {
   mood: { energy: 1, prog: 2 },
   layer: () => layer('arcs', 'party', { params: [1.05, 0, 0, 0] }),
   build({ data, player }) {
-    const t = h('h2.display.xl.c-lime', 'Посмотреть ещё раз?');
-    const s = h('p.sub.c-lime', 'Все истории начнутся с начала, со звуком.');
+    const t = h('h2.display.xl.c-lime', tr('party.title'));
+    const s = h('p.sub.c-lime', tr('party.sub'));
     const covers = h('div.party-covers', (data.songs?.grid || []).slice(0, 5).map((title) => h('img', { src: coverUrl(title, 120), alt: '' })));
-    const btn = h('button.pill-btn.lime', { type: 'button', onclick: () => player.goTo('intro') }, ico('replay'), ' Начать заново');
+    const btn = h('button.pill-btn.lime', { type: 'button', onclick: () => player.goTo('intro') }, ico('replay'), ` ${tr('party.again')}`);
     hide(t, s, covers, btn);
     const wrap = h('div.statement.party', covers, t, s, btn);
     wrap.refs = { t, s, covers, btn };

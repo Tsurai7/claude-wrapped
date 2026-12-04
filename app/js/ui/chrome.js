@@ -1,6 +1,7 @@
 // Top bar (back · logo / now-playing pill · sound) and small shared pieces.
 import { h } from '../core/dom.js';
 import { spark } from './logo.js';
+import { tr } from '../i18n/index.js';
 
 const icon = (path, cls = '') => {
   const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -26,13 +27,13 @@ export function eq(bars = 3) {
 }
 
 export function topBar({ onBack, onMute }) {
-  const back = h('button.icon-btn.back', { type: 'button', 'aria-label': 'Назад', onclick: onBack }, ico('back'));
+  const back = h('button.icon-btn.back', { type: 'button', 'aria-label': tr('nav.back'), onclick: onBack }, ico('back'));
   const logo = h('div.bar-logo', spark({ size: 26 }));
   const trackText = h('span.track-text');
   const pill = h('div.track-pill', eq(), h('span.track-viewport', trackText));
   const center = h('div.bar-center', logo, pill);
   const soundIcon = h('span.sound-icon', ico('sound'));
-  const mute = h('button.icon-btn.mute', { type: 'button', 'aria-label': 'Звук', onclick: () => setMuted(onMute()) }, soundIcon);
+  const mute = h('button.icon-btn.mute', { type: 'button', 'aria-label': tr('nav.sound'), onclick: () => setMuted(onMute()) }, soundIcon);
   const el = h('header.topbar', back, center, mute);
 
   function setMuted(m) {

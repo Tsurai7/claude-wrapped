@@ -5,7 +5,8 @@ import { h } from '../core/dom.js';
 import { blurIn, reveal, hide, wait, stagger, tween, ease, animate, EASE_CSS } from '../core/anim.js';
 import { layer } from '../gl/background.js';
 import { statement } from './templates.js';
-import { monthYear } from '../core/format.js';
+import { monthYear, clock } from '../core/format.js';
+import { tr } from '../i18n/index.js';
 
 const rad = (deg) => (deg * Math.PI) / 180;
 // Globe framing: the whole globe for the question, then a big globe low on the screen
@@ -20,15 +21,15 @@ function clocks(data) {
   const t = data.twin, p = data.persona;
   const shift = t.yourPeak - t.twinPeak;
   const [hh, mm] = (p?.peakTime || `${pad(t.yourPeak)}:00`).split(':').map(Number);
-  return { mine: `${pad(hh)}:${pad(mm)}`, theirs: `${pad((hh - shift + 24) % 24)}:${pad(mm)}` };
+  return { mine: clock(hh, mm), theirs: clock((hh - shift + 24) % 24, mm) };
 }
 
 export const twinIntro = {
   ...statement({
     id: 'twin-intro',
     scene: 'globe', palette: 'globe', color: 'c-cyan',
-    title: 'В каком городе твой режим был бы обычным?',
-    sub: 'Ищем место, где твой самый активный час приходится на середину рабочего дня.',
+    title: () => tr('twin.introTitle'),
+    sub: () => tr('twin.introSub'),
     mood: { energy: 0.5, prog: 1 },
   }),
   skip: (d) => !d.twin,
@@ -45,11 +46,11 @@ export const twin = {
     const t = data.twin;
     const pin = h('div.twin-pin');
     const diff = ((t.yourPeak - t.twinPeak) + 24) % 24;
-    const l = h('p.label.c-cyan', 'Этот город');
+    const l = h('p.label.c-cyan', tr('twin.label'));
     const city = h('h2.display.c-cyan', `${t.city}, ${t.country}`);
     const facts = h('div.facts',
-      [['Ты чаще всего пишешь в', clocks(data).mine], ['В это время там', clocks(data).theirs],
-        ['Разница во времени', `${diff} ${diff === 1 ? 'час' : diff < 5 ? 'часа' : 'часов'}`], ['Первый чат с Claude', t.joined ? monthYear(t.joined) : '']]
+      [[tr('twin.factMine'), clocks(data).mine], [tr('twin.factTheirs'), clocks(data).theirs],
+        [tr('twin.factDiff'), tr('twin.hours', { n: diff })], [tr('twin.factFirst'), t.joined ? monthYear(t.joined) : '']]
         .filter(([, v]) => v)
         .map(([k, v]) => h('div.fact', h('small', k), h('b', v))));
     hide(pin, l, city, facts.children);
@@ -84,9 +85,9 @@ export const twinConnect = {
     const me = h('div.avatar-bubble.me', h('span', (data.user.name || '?')[0]), h('small', data.place.city, h('br'), mine));
     const tw = h('div.avatar-bubble.tw', h('span', '?'), h('small', t.city, h('br'), twinTime));
     const goo = h('div.goo', me, tw);
-    const l = h('p.label.c-cyan', `${data.place.city} и ${t.city}`);
-    const s = h('p.sub.c-cyan', `Когда у тебя ${mine} и ты пишешь Claude чаще всего, в городе ${t.city} ${twinTime}. `,
-      h('b', 'Там это обычное рабочее время.'));
+    const l = h('p.label.c-cyan', tr('twin.pair', { a: data.place.city, b: t.city }));
+    const s = h('p.sub.c-cyan', `${tr('twin.when', { mine, city: t.city, theirs: twinTime })} `,
+      h('b', tr('twin.normal')));
     hide(goo, l, s);
     const wrap = h('div.twin-connect', goo, l, s);
     wrap.refs = { goo, me, tw, l, s };

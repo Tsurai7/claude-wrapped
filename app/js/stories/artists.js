@@ -3,7 +3,8 @@
 import { h } from '../core/dom.js';
 import { Aborted, blurIn, reveal, hide, wait, stagger, animate, EASE_CSS } from '../core/anim.js';
 import { layer } from '../gl/background.js';
-import { num, plural, pct, g } from '../core/format.js';
+import { num, pct } from '../core/format.js';
+import { tr } from '../i18n/index.js';
 import { asset, projectSlug } from '../assets.js';
 import { coverUrl } from '../ui/cover.js';
 import { spark } from '../ui/logo.js';
@@ -18,9 +19,9 @@ function card(p, rank, year) {
     h('div.card-portrait', h('img', { src: projectImage(p.name), alt: '' })),
     h('div.card-name', p.name),
     h('div.card-stats',
-      h('div', h('small', 'ДОЛЯ ВРЕМЕНИ'), h('b', pct(p.share))),
-      h('div', h('small', 'ПРОМПТОВ'), h('b', num(p.prompts || 0))),
-      h('div', h('small', p.commits ? 'КОММИТОВ' : 'МИНУТ'), h('b', num(p.commits || p.minutes)))),
+      h('div', h('small', tr('card.share')), h('b', pct(p.share))),
+      h('div', h('small', tr('card.prompts')), h('b', num(p.prompts || 0))),
+      h('div', h('small', tr(p.commits ? 'card.commits' : 'card.minutes')), h('b', num(p.commits || p.minutes)))),
     h('div.card-spine', h('span', `${year}`), h('i', 'WRAPPED')),
     h('div.card-glare'));
   const back = h('div.card-face.card-back', h('div.card-back-mark', spark({ size: 120 })), h('div.card-back-text', `${year} WRAPPED`));
@@ -35,9 +36,9 @@ export const artistsIntro = {
   layer: () => layer('haze', 'haze'),
   build({ data }) {
     const n = data.projects.count;
-    const t = h('h2.display.c-lilac', `За год ты ${g('работал', 'работала')} над ${n} ${plural(n, 'проектом', 'проектами', 'проектами')}`);
+    const t = h('h2.display.c-lilac', tr('projects.introTitle', { n }));
     const k = Math.min(5, data.projects.top.length);
-    const s = h('p.sub.c-lilac', k >= 5 ? 'Пять главных лежат в пачке карточек.' : k > 1 ? 'Главные лежат в пачке карточек.' : 'Главный лежит в пачке карточек.');
+    const s = h('p.sub.c-lilac', tr('projects.introSub', { k }));
     hide(t, s);
     const wrap = h('div.statement', t, s);
     wrap.refs = { t, s };
@@ -60,20 +61,20 @@ export const pack = {
   build({ data }) {
     const year = data.meta.year;
     const top = data.projects.top.slice(0, 5);
-    const strip = h('div.pack-strip', h('span', 'ОТОРВИ'), h('i.perf'));
+    const strip = h('div.pack-strip', h('span', tr('pack.strip')), h('i.perf'));
     const body = h('div.pack-body',
-      h('div.pack-title', `Топ-${top.length}`, h('br'), plural(top.length, 'проект', 'проекта', 'проектов')),
-      h('div.pack-sub', 'КАРТОЧКИ ПРОЕКТОВ'),
+      h('div.pack-title', tr('pack.titleTop', { n: top.length }), h('br'), tr('pack.titleWord', { n: top.length })),
+      h('div.pack-sub', tr('pack.sub')),
       h('div.pack-year', String(year)),
       h('div.pack-count', `#1–${top.length}`));
     const packEl = h('div.pack-wrap', { dataset: { nodrag: '' } }, h('div.pack', strip, body));
-    const hint = h('div.pack-hint', h('div.swipe-x'), h('span', 'Потяни полоску вправо, чтобы открыть'));
+    const hint = h('div.pack-hint', h('div.swipe-x'), h('span', tr('pack.hint')));
     const cards = top.map((p, i) => card(p, i + 1, year)).reverse(); // #5 on top
     cards[cards.length - 1].classList.add('face-down'); // #1 waits face down at the bottom
     restack(cards);
     const deck = h('div.deck', { dataset: { nodrag: '' } }, cards);
     const sparks = h('div.sparks');
-    const caption = h('p.sub.c-lilac.deck-caption', 'Смахни карточку, чтобы увидеть следующую');
+    const caption = h('p.sub.c-lilac.deck-caption', tr('pack.swipe'));
     hide(hint, deck, caption);
     const wrap = h('div.pack-story', deck, sparks, packEl, hint, caption);
     wrap.refs = { packEl, strip, body, hint, cards, deck, sparks, caption };
@@ -150,7 +151,7 @@ export const pack = {
     // the flipped #1 is the project of the year: say so under the card
     const p = data.projects.top[0];
     for (const a of x.caption.getAnimations()) a.cancel(); // drop the fade-out's fill
-    x.caption.textContent = `Главный проект года. Это ${pct(p.share)} твоего времени с Claude.`;
+    x.caption.textContent = tr('pack.winner', { share: pct(p.share) });
     await reveal(x.caption, { delay: 200, gap: 40 }, signal);
   },
 };
@@ -276,12 +277,12 @@ export const topArtists = {
   build({ data }) {
     const top = data.projects.top.slice(0, 5);
     const collage = h('div.collage', top.map((p, i) => h(`div.collage-item.ci-${i}`, h('img', { src: projectImage(p.name, 300), alt: '' }))));
-    const head = h('p.label.c-lilac', `Топ-${top.length} проектов по времени`);
+    const head = h('p.label.c-lilac', tr('projects.top5Head', { n: top.length }));
     const rows = top.map((p, i) => h('div.artist-row', h('span.song-rank', String(i + 1)), h('b', p.name), h('span', pct(p.share))));
     // projects.rest holds at most 15 names; the count is everything beyond the top 5
     const more = Math.max(data.projects.rest?.length || 0, (data.projects.count || 0) - top.length);
     const rest = data.projects.rest?.length
-      ? h('p.sub.c-lilac.dim.artists-rest', `Ещё ${more}: ${data.projects.rest.slice(0, 6).join(', ')}${more > 6 ? ' и другие' : ''}.`)
+      ? h('p.sub.c-lilac.dim.artists-rest', tr('projects.rest', { more, names: data.projects.rest.slice(0, 6) }))
       : null;
     hide(collage.children, head, rows, rest);
     const wrap = h('div.top-artists', collage, head, ...rows, rest);

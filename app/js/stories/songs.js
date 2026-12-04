@@ -4,7 +4,7 @@
 import { h } from '../core/dom.js';
 import { blurIn, reveal, hide, wait, stagger, animate, EASE_CSS } from '../core/anim.js';
 import { layer } from '../gl/background.js';
-import { num, plural, g } from '../core/format.js';
+import { tr } from '../i18n/index.js';
 import { coverUrl } from '../ui/cover.js';
 import { eq } from '../ui/chrome.js';
 
@@ -26,8 +26,8 @@ export const songsIntro = {
   layer: () => layer('none'),
   build({ data }) {
     const n = data.songs.count;
-    const t = h('h2.display.c-cyan', `За год у тебя было ${num(n)} ${plural(n, 'сессия и чат', 'сессии и чата', 'сессий и чатов')}`);
-    const s = h('p.sub.c-cyan', `Дальше три, в которых ты ${g('написал', 'написала')} больше всего сообщений.`);
+    const t = h('h2.display.c-cyan', tr('songs.introTitle', { n }));
+    const s = h('p.sub.c-cyan', tr('songs.introSub'));
     const { wall } = coverWall(data.songs.grid.slice(0, 81));
     wall.classList.add('wall-bg');
     hide(t, s, wall);
@@ -98,11 +98,11 @@ export const topSong = {
   layer: () => layer('blobs', 'party', { amount: 0.55 }),
   build({ data }) {
     const s = data.songs.countdown.find((x) => x.rank === 1) || data.songs.top5[0];
-    const label = h('p.label.c-gold', 'Сессия №1');
+    const label = h('p.label.c-gold', tr('songs.topLabel'));
     const cover = h('div.ts-cover', h('img', { src: coverUrl(s.title, 520), alt: '' }), h('div.ts-shine'));
     const title = h('h2.display.ts-title', s.title);
     const artist = h('p.cd-artist', sourceLabel(s));
-    const plays = h('div.ts-plays', eq(4), h('span', `${s.plays} ${plural(s.plays, 'промпт', 'промпта', 'промптов')}`));
+    const plays = h('div.ts-plays', eq(4), h('span', tr('songs.prompts', { n: s.plays })));
     const note = h('p.sub.c-gold.dim', s.note || '');
     hide(label, cover, title, artist, plays, note);
     const wrap = h('div.top-song', label, cover, title, artist, plays, note);
@@ -129,7 +129,7 @@ export const topSongs = {
   mood: { energy: 0.85 },
   layer: () => layer('none'),
   build({ data }) {
-    const head = h('p.label.c-cyan', `Топ-${Math.min(5, data.songs.top5.length)} сессий по числу сообщений`);
+    const head = h('p.label.c-cyan', tr('songs.top5Head', { n: Math.min(5, data.songs.top5.length) }));
     const rows = data.songs.top5.map((s, i) => h('div.song-row',
       h('span.song-rank', String(i + 1)),
       h('img', { src: coverUrl(s.title, 120), alt: '' }),

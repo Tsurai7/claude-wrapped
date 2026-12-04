@@ -1,0 +1,148 @@
+// Russian interface texts. Same keys as en.js; add a string to both files.
+// Plain and direct, no metaphors, no dashes (skills/claude-wrapped/references/quality.md).
+// plural(n, one, few, many) picks the word form, g(m, f) the verb gender.
+import { num, plural, g } from '../core/format.js';
+
+const KINDS = {
+  page: ['страница', 'страницы', 'страниц'], doc: ['документ', 'документа', 'документов'],
+  slides: ['презентация', 'презентации', 'презентаций'], design: ['дизайн', 'дизайна', 'дизайнов'],
+  data: ['таблица', 'таблицы', 'таблиц'],
+};
+
+export default {
+  // ---- frame: badge, buttons, errors ------------------------------------------
+  'demo.badge': 'демо-данные',
+  'error.noData': 'Нет данных: запусти `npm run collect`.',
+  'nav.next': 'Дальше',
+  'nav.back': 'Назад',
+  'nav.sound': 'Звук',
+
+  // ---- home, intro, opener ------------------------------------------------------
+  'home.title': ({ year }) => `Твой ${year} Wrapped`,
+  'home.sub': 'Итоги твоего года с Claude.',
+  'home.go': 'Поехали',
+  'intro.hello': ({ name, year }) => `${name}, это твой ${year} год с Claude`,
+  'opener.caption': ({ n, year }) => `${plural(n, 'сообщение', 'сообщения', 'сообщений')} ты ${g('написал', 'написала')} Claude в ${year} году`,
+  'opener.swipe': 'Свайпни вверх',
+
+  // ---- minutes --------------------------------------------------------------------
+  'minutes.introTitle': () => `В этом году ты много ${g('работал', 'работала')} с Claude`,
+  'minutes.introSub': 'Мы посчитали, сколько времени это заняло.',
+  'minutes.label': 'Всего за год',
+  'minutes.caption': ({ n }) => `${plural(n, 'минута', 'минуты', 'минут')} с Claude`,
+  'minutes.days': ({ days }) => `Ты ${g('работал', 'работала')} с Claude ${days} ${plural(days, 'день', 'дня', 'дней')}.`,
+  'minutes.busiest': ({ date, hours }) => `Больше всего ${date}: ${hours} ${plural(hours, 'час', 'часа', 'часов')} за день.`,
+
+  // ---- prompt age -----------------------------------------------------------------
+  'age.introTitle': 'Сколько тебе лет по твоим промптам?',
+  'age.introSub': 'Мы оценили это по тому, как и когда ты пишешь.',
+  'age.label': 'Возраст по промптам',
+  // reasons come from the collector (collector/lib/i18n.mjs), already in the data's language
+  'age.because': ({ reasons: r }) => {
+    const list = r.length > 1 ? `${r.slice(0, -1).join(', ')} и ${r[r.length - 1]}` : r[0];
+    return list ? `Потому что ${list}.` : 'Так ты пишешь Claude.';
+  },
+
+  // ---- topics ---------------------------------------------------------------------
+  'genres.introTitle': ({ n }) => `Твои задачи за год делятся на ${n} ${plural(n, 'тему', 'темы', 'тем')}`,
+  'genres.introSub': 'Мы разобрали по темам твои сессии и чаты.',
+  'genres.head': 'Главные темы',
+  'genres.lead': ({ n }) => `${n} ${plural(n, 'сессия', 'сессии', 'сессий')} и чатов. Нажми, чтобы увидеть примеры`,
+
+  // ---- sessions ("songs") ---------------------------------------------------------
+  'songs.introTitle': ({ n }) => `За год у тебя было ${num(n)} ${plural(n, 'сессия и чат', 'сессии и чата', 'сессий и чатов')}`,
+  'songs.introSub': () => `Дальше три, в которых ты ${g('написал', 'написала')} больше всего сообщений.`,
+  'songs.topLabel': 'Сессия №1',
+  'songs.prompts': ({ n }) => `${n} ${plural(n, 'промпт', 'промпта', 'промптов')}`,
+  'songs.top5Head': ({ n }) => `Топ-${n} сессий по числу сообщений`,
+
+  // ---- projects ("artists") -------------------------------------------------------
+  'projects.introTitle': ({ n }) => `За год ты ${g('работал', 'работала')} над ${n} ${plural(n, 'проектом', 'проектами', 'проектами')}`,
+  'projects.introSub': ({ k }) => (k >= 5 ? 'Пять главных лежат в пачке карточек.' : k > 1 ? 'Главные лежат в пачке карточек.' : 'Главный лежит в пачке карточек.'),
+  'card.share': 'ДОЛЯ ВРЕМЕНИ',
+  'card.prompts': 'ПРОМПТОВ',
+  'card.commits': 'КОММИТОВ',
+  'card.minutes': 'МИНУТ',
+  'pack.strip': 'ОТОРВИ',
+  'pack.titleTop': ({ n }) => `Топ-${n}`,
+  'pack.titleWord': ({ n }) => plural(n, 'проект', 'проекта', 'проектов'),
+  'pack.sub': 'КАРТОЧКИ ПРОЕКТОВ',
+  'pack.hint': 'Потяни полоску вправо, чтобы открыть',
+  'pack.swipe': 'Смахни карточку, чтобы увидеть следующую',
+  'pack.winner': ({ share }) => `Главный проект года. Это ${share} твоего времени с Claude.`,
+  'projects.top5Head': ({ n }) => `Топ-${n} проектов по времени`,
+  'projects.rest': ({ more, names }) => `Ещё ${more}: ${names.join(', ')}${more > 6 ? ' и другие' : ''}.`,
+
+  // ---- tokens and cost ------------------------------------------------------------
+  'tokens.label': 'Токенов за год',
+  // "38,5 миллиарда" for billions, "450 миллионов" below a billion
+  'tokens.unitBillion': ({ v }) => (Math.abs(v - Math.round(v)) > 0.05 ? 'миллиарда' : plural(Math.round(v), 'миллиард', 'миллиарда', 'миллиардов')),
+  'tokens.unitMillion': ({ v }) => (v >= 10 || Math.abs(v - Math.round(v)) < 0.05 ? plural(Math.round(v), 'миллион', 'миллиона', 'миллионов') : 'миллиона'),
+  'tokens.millions': ({ n }) => `${n} млн`,
+  // the number between the two parts is bold
+  'tokens.outPre': 'Из них Claude сам написал ',
+  'tokens.outPost': '.',
+  'cost.label': 'По ценам API это стоило бы',
+  'cost.plan': ({ plan, paid }) => `Подписка ${plan} стоит ${paid} в год.`,
+  'cost.paidOff': ({ ratio }) => `Она окупилась в ${ratio} раза.`,
+  'cost.noPlan': 'Столько стоили бы те же токены при оплате API по тарифам Anthropic.',
+
+  // ---- /usage ---------------------------------------------------------------------
+  'usage.label': () => `Ты ${g('открывал', 'открывала')} /usage, чтобы проверить лимиты`,
+  'usage.times': ({ n }) => plural(n, 'раз', 'раза', 'раз'),
+  'usage.legend': 'Расход недельного лимита, %',
+  'usage.clears': () => `раз ты ${g('очищал', 'очищала')} контекст (/clear)`,
+  'usage.resumes': () => `раз ${g('возвращался', 'возвращалась')} к старой сессии`,
+  'usage.models': () => `раз ${g('менял', 'меняла')} модель`,
+  'usage.maxed': ({ n }) => plural(n, 'неделя, когда лимит кончился', 'недели, когда лимит кончился', 'недель, когда лимит кончился'),
+
+  // ---- phrase and word of the year --------------------------------------------------
+  'mantra.label': () => `Фраза, которую ты ${g('писал', 'писала')} чаще всего`,
+  'mantra.quote': ({ text }) => `«${text}»`,
+  'word.label': () => `Слово, которое ты ${g('писал', 'писала')} чаще всего`,
+  'word.times': ({ n }) => `${n} ${plural(n, 'раз', 'раза', 'раз')}`,
+
+  // ---- commits, artifacts, models ---------------------------------------------------
+  'commits.label': 'Claude стоит соавтором в',
+  'commits.unit': ({ n }) => plural(n, 'коммите', 'коммитах', 'коммитах'),
+  'commits.lines': 'строк',
+  'commits.share': ({ share, repos }) => `Это ${share} всех твоих коммитов за год, в ${repos} ${plural(repos, 'репозитории', 'репозиториях', 'репозиториях')}.`,
+  'commits.most': ({ repo, n }) => `Больше всего в ${repo}: ${n}.`,
+  'artifacts.fallback': 'Артефакт',
+  'artifacts.title': ({ n }) => `${plural(n, 'артефакт', 'артефакта', 'артефактов')} ты ${g('опубликовал', 'опубликовала')} с Claude`,
+  'artifacts.kind': ({ kind, n }) => `${n} ${KINDS[kind] ? plural(n, ...KINDS[kind]) : kind}`,
+  'lineup.label': () => `Модели, с которыми ты ${g('работал', 'работала')}`,
+  // followed by the bold list "/review ×48, /deploy ×22."
+  'lineup.skills': () => `Чаще всего ты ${g('запускал', 'запускала')} скиллы `,
+
+  // ---- twin city --------------------------------------------------------------------
+  'twin.introTitle': 'В каком городе твой режим был бы обычным?',
+  'twin.introSub': 'Ищем место, где твой самый активный час приходится на середину рабочего дня.',
+  'twin.label': 'Этот город',
+  'twin.factMine': 'Ты чаще всего пишешь в',
+  'twin.factTheirs': 'В это время там',
+  'twin.factDiff': 'Разница во времени',
+  'twin.hours': ({ n }) => `${n} ${n === 1 ? 'час' : n < 5 ? 'часа' : 'часов'}`,
+  'twin.factFirst': 'Первый чат с Claude',
+  'twin.pair': ({ a, b }) => `${a} и ${b}`,
+  'twin.when': ({ mine, city, theirs }) => `Когда у тебя ${mine} и ты пишешь Claude чаще всего, в городе ${city} ${theirs}.`,
+  'twin.normal': 'Там это обычное рабочее время.',
+
+  // ---- finale, summary card (screen and PNG) ------------------------------------------
+  'outro.title': ({ year }) => `Это был твой ${year} год с Claude`,
+  'outro.sub': 'Дальше итоговая карточка. Её можно сохранить.',
+  'share.cta': 'Поделиться',
+  'share.drawing': 'Рисую…',
+  'share.done': 'Готово',
+  'share.saved': 'Скачано ✓',
+  'summary.projects': 'Топ-проекты',
+  'summary.sessions': 'Топ-сессии',
+  'summary.minutes': 'Минут с Claude',
+  'summary.topic': 'Главная тема',
+  'summary.footTokens': ({ n }) => `${n} токенов`,
+  'summary.footCommits': ({ n }) => `${num(n)} ${plural(n, 'коммит', 'коммита', 'коммитов')} вместе`,
+  'summary.footDays': ({ n }) => `${num(n)} дн.`,
+  'party.title': 'Посмотреть ещё раз?',
+  'party.sub': 'Все истории начнутся с начала, со звуком.',
+  'party.again': 'Начать заново',
+};

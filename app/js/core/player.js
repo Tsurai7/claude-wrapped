@@ -6,6 +6,7 @@ import { h } from './dom.js';
 import { tween, ease, blurIn, Aborted } from './anim.js';
 import { layer as makeLayer } from '../gl/background.js';
 import { topBar } from '../ui/chrome.js';
+import { tr } from '../i18n/index.js';
 
 const SLIDE_MS = 720;
 const SETTLE_MS = 520;
@@ -13,8 +14,8 @@ const SETTLE_MS = 520;
 export function createPlayer({ root, stories, data, bg, music }) {
   const stage = h('div.stage');
   const progress = h('div.progress', h('div.progress-fill'));
-  const next = h('button.next', { type: 'button', 'aria-label': 'Дальше', onclick: () => go(index + 1) },
-    h('span.next-label', 'Дальше'), h('span.next-circle', arrowDown()));
+  const next = h('button.next', { type: 'button', 'aria-label': tr('nav.next'), onclick: () => go(index + 1) },
+    h('span.next-label', tr('nav.next')), h('span.next-circle', arrowDown()));
   const cta = h('div.cta');
   const bar = topBar({ onBack: () => go(index - 1), onMute: () => music.toggleMute() });
   root.append(stage, bar.el, progress, next, cta);

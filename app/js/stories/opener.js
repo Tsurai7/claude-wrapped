@@ -4,7 +4,8 @@
 import { h } from '../core/dom.js';
 import { blurIn, reveal, hide, wait, animate, countUp, settleDigits } from '../core/anim.js';
 import { layer } from '../gl/background.js';
-import { num, plural, g } from '../core/format.js';
+import { num } from '../core/format.js';
+import { tr } from '../i18n/index.js';
 
 // the wide display face swallows thin spaces: group digits with a full no-break space
 const big = (n) => num(n).replace(/\u202f/g, '\u00a0');
@@ -23,8 +24,8 @@ export const opener = {
     const veil = h('div.veil');
     const n = h('div.ticker', '0');
     const m = messagesOf(data);
-    const a = h('p.sub.ticker-sub', `${plural(m, 'сообщение', 'сообщения', 'сообщений')} ты ${g('написал', 'написала')} Claude в ${data.meta.year} году`);
-    const hint = h('div.swipe-hint', h('div.hand'), h('span', 'Свайпни вверх'));
+    const a = h('p.sub.ticker-sub', tr('opener.caption', { n: m, year: data.meta.year }));
+    const hint = h('div.swipe-hint', h('div.hand'), h('span', tr('opener.swipe')));
     hide(veil, n, a, hint);
     const wrap = h('div.opener', veil, h('div.opener-text', n, a), hint);
     wrap.refs = { veil, n, a, hint };

@@ -4,6 +4,7 @@ import { h, svg } from '../core/dom.js';
 import { tween, wait, reveal, animate, hide, ease, EASE_CSS } from '../core/anim.js';
 import { layer } from '../gl/background.js';
 import { spark } from '../ui/logo.js';
+import { tr } from '../i18n/index.js';
 
 export const intro = {
   id: 'intro',
@@ -16,7 +17,7 @@ export const intro = {
       svg('circle', { cx: 50, cy: 50, r: 44, fill: 'none', stroke: 'rgba(255,255,255,.55)', 'stroke-width': 2.2, 'stroke-linecap': 'round', pathLength: 1 }));
     const mark = spark({ size: 160, gradient: ['#f7c948', '#9bd04a', '#5a6cff', '#7b4dff'], grow: 0, stroke: 0.2 });
     mark.classList.add('intro-spark');
-    const hello = h('h1.display.xl.c-lilac.intro-hello', `${data.user.name}, это твой ${data.meta.year} год с Claude`);
+    const hello = h('h1.display.xl.c-lilac.intro-hello', tr('intro.hello', { name: data.user.name, year: data.meta.year }));
     hide(hello);
     const wrap = h('div.intro', h('div.intro-mark', ring, mark), hello);
     wrap.refs = { ring, mark, hello };

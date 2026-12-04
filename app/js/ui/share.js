@@ -1,7 +1,8 @@
 // The summary card as a 1080×1920 PNG, drawn on a canvas (no DOM screenshotting, so
 // it looks the same everywhere). Shared through the Web Share API when the browser
 // can share files, otherwise downloaded.
-import { num, plural, compact } from '../core/format.js';
+import { num, compact } from '../core/format.js';
+import { tr } from '../i18n/index.js';
 
 const W = 1080, H = 1920;
 
@@ -79,8 +80,8 @@ export async function renderSummary(data, { imageSrc, accent = '#9a8cff' } = {})
   // two columns
   const colY = P.y + P.s * PIC + 90;
   const cols = [
-    ['Топ-проекты', (data.projects?.top || []).slice(0, 5).map((p) => p.name)],
-    ['Топ-сессии', (data.songs?.top5 || []).slice(0, 5).map((s) => s.title)],
+    [tr('summary.projects'), (data.projects?.top || []).slice(0, 5).map((p) => p.name)],
+    [tr('summary.sessions'), (data.songs?.top5 || []).slice(0, 5).map((s) => s.title)],
   ];
   cols.forEach(([head, items], ci) => {
     const x = 90 + ci * 470;
@@ -93,8 +94,8 @@ export async function renderSummary(data, { imageSrc, accent = '#9a8cff' } = {})
   // stats
   const sy = colY + 66 + 5 * 58 + 70;
   const stats = [
-    [`Минут с Claude`, num(data.minutes.total)],
-    [`Главная тема`, data.genres?.top?.[0]?.name || ''],
+    [tr('summary.minutes'), num(data.minutes.total)],
+    [tr('summary.topic'), data.genres?.top?.[0]?.name || ''],
   ];
   stats.forEach(([k, v], i) => {
     const x = 90 + i * 470;
@@ -104,8 +105,8 @@ export async function renderSummary(data, { imageSrc, accent = '#9a8cff' } = {})
     wrapLines(g, v, 430, 2).forEach((line, j) => g.fillText(line, x, sy + 66 + j * 54));
   });
   g.font = '500 32px Evolventa, Onest, sans-serif';
-  const t = data.tokens?.total || 0;
-  const foot = [t >= 1e6 && `${compact(t)} токенов`, data.commits?.claude && `${num(data.commits.claude)} ${plural(data.commits.claude, 'коммит', 'коммита', 'коммитов')} вместе`, data.minutes?.activeDays && `${num(data.minutes.activeDays)} дн.`].filter(Boolean).join(' · ');
+  const tokens = data.tokens?.total || 0;
+  const foot = [tokens >= 1e6 && tr('summary.footTokens', { n: compact(tokens) }), data.commits?.claude && tr('summary.footCommits', { n: data.commits.claude }), data.minutes?.activeDays && tr('summary.footDays', { n: data.minutes.activeDays })].filter(Boolean).join(' · ');
   g.fillText(foot, 90, H - 90);
   return c;
 }

@@ -4,7 +4,7 @@ import { h } from '../core/dom.js';
 import { statement } from './templates.js';
 import { blurIn, reveal, hide, stagger, wait } from '../core/anim.js';
 import { layer } from '../gl/background.js';
-import { plural } from '../core/format.js';
+import { tr } from '../i18n/index.js';
 import { eq, ico } from '../ui/chrome.js';
 
 export const genresIntro = {
@@ -18,8 +18,8 @@ export const genresIntro = {
   skip: (d) => !d.genres?.top?.length,
   build(ctx) {
     const n = ctx.data.genres.count;
-    const t = h('h2.display.c-coral', `Твои задачи за год делятся на ${n} ${plural(n, 'тему', 'темы', 'тем')}`);
-    const s = h('p.sub.c-coral', 'Мы разобрали по темам твои сессии и чаты.');
+    const t = h('h2.display.c-coral', tr('genres.introTitle', { n }));
+    const s = h('p.sub.c-coral', tr('genres.introSub'));
     hide(t, s);
     const wrap = h('div.statement', t, s);
     wrap.refs = { t, s };
@@ -35,10 +35,10 @@ export const genres = {
   layer: () => layer('ribbon', 'ribbon'),
   build({ data, signal }) {
     const top = data.genres.top;
-    const head = h('p.label.c-coral.genres-head', 'Главные темы');
+    const head = h('p.label.c-coral.genres-head', tr('genres.head'));
     const tracks = top[0].tracks?.length ? top[0].tracks : [top[0].name];
     let ti = 0;
-    const trackLine = h('span.genre-track', `${top[0].count} ${plural(top[0].count, 'сессия', 'сессии', 'сессий')} и чатов. Нажми, чтобы увидеть примеры`);
+    const trackLine = h('span.genre-track', tr('genres.lead', { n: top[0].count }));
     const first = h('button.genre.lead', {
       type: 'button',
       onclick: () => {

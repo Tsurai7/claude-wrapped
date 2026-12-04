@@ -4,12 +4,13 @@ import { h } from '../core/dom.js';
 import { statement, lockWidth, fitWidth } from './templates.js';
 import { blurIn, reveal, countUp, hide, wait, ease, setDigits, settleDigits } from '../core/anim.js';
 import { layer } from '../gl/background.js';
+import { tr } from '../i18n/index.js';
 
 export const ageIntro = statement({
   id: 'age-intro',
   scene: 'arcs', palette: 'indigoLime', color: 'c-lilac',
-  title: 'Сколько тебе лет по твоим промптам?',
-  sub: 'Мы оценили это по тому, как и когда ты пишешь.',
+  title: () => tr('age.introTitle'),
+  sub: () => tr('age.introSub'),
   mood: { energy: 0.5, prog: 2 },
   params: [1.15, 0, 0, 0],
 });
@@ -20,11 +21,9 @@ export const age = {
   mood: { energy: 0.65 },
   layer: () => layer('arcs', 'indigoLime'),
   build({ data }) {
-    const l = h('p.label.c-lilac', 'Возраст по промптам');
+    const l = h('p.label.c-lilac', tr('age.label'));
     const n = h('div.hero-num.huge.c-lilac', '0');
-    const r = data.age.reasons;
-    const list = r.length > 1 ? `${r.slice(0, -1).join(', ')} и ${r[r.length - 1]}` : r[0];
-    const c = h('p.sub.c-lilac', list ? `Потому что ${list}.` : 'Так ты пишешь Claude.');
+    const c = h('p.sub.c-lilac', tr('age.because', { reasons: data.age.reasons }));
     hide(l, n, c);
     const wrap = h('div.bignum.age', l, n, c);
     wrap.refs = { l, n, c };

@@ -40,7 +40,7 @@ export function projectName(path) {
   return base;
 }
 
-const isScratch = (p = '') => /^\/(private\/)?(var\/folders|tmp)\//.test(p) || p.includes('/scratchpad') || /[\\/]Temp[\\/]/.test(p);
+const isScratch = (p = '') => /^\/(private\/)?(var\/folders|tmp)\//.test(p) || /[\\/]scratchpad/.test(p) || /[\\/]Temp[\\/]/.test(p);
 
 export function buildSongs({ history, transcripts, web, boilerplate }) {
   const titles = new Map(transcripts.filter((t) => t.title && !t.sub).map((t) => [t.session, t.title]));
@@ -100,10 +100,11 @@ export function buildProjects({ activity, history, transcripts, git, web }) {
   // Each repository belongs to the most specific project folder that contains it, so a
   // parent folder does not also collect the commits of projects nested inside it.
   const allPaths = [...byName.values()].flatMap((p) => p.paths);
+  const inside = (a, b) => a.startsWith(`${b}/`) || a.startsWith(`${b}\\`); // either separator: Windows paths use \
   const ownerOf = (repo) => {
-    const containing = allPaths.filter((p) => repo === p || repo.startsWith(`${p}/`));
+    const containing = allPaths.filter((p) => repo === p || inside(repo, p));
     if (containing.length) return containing.sort((a, b) => b.length - a.length)[0]; // deepest folder
-    return allPaths.find((p) => p.startsWith(`${repo}/`)); // a session opened inside the repo
+    return allPaths.find((p) => inside(p, repo)); // a session opened inside the repo
   };
   const total = activity.total || 1;
   const list = [...byName.values()]

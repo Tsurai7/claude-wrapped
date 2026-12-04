@@ -35,4 +35,4 @@ http.createServer(async (req, res) => {
     res.writeHead(404);
     res.end('not found');
   }
-}).listen(PORT, HOST, () => console.log(`Claude Wrapped → http://${HOST === '0.0.0.0' ? '<ip-этого-мака>' : HOST}:${PORT}/app/`));
+}).listen(PORT, HOST, () => console.log(`Claude Wrapped → http://${HOST === '0.0.0.0' ? '<ip-этого-компьютера>' : HOST}:${PORT}/app/`));

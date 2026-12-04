@@ -47,7 +47,7 @@ function extOf(path = '') {
 async function parseFile(path) {
   const r = {
     session: basename(path, '.jsonl'),
-    sub: path.includes('/subagents/'),
+    sub: /[\\/]subagents[\\/]/.test(path),
     cwd: null, title: null, start: null, end: null,
     minutes: new Set(), // epoch minutes with activity (cheap to union later)
     prompts: 0, interrupts: 0, images: 0, assistantMsgs: 0, outChars: 0, compactions: 0,

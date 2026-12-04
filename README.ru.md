@@ -215,7 +215,6 @@ $env:HOST="0.0.0.0"; npm run serve
 | Пустые экраны или экранов меньше, чем ждёшь | Запусти `npm run check`. Он покажет, что нашлось, чего не хватает и как это поправить. |
 | Порт занят | Выбери другой через `PORT`. macOS / Linux: `PORT=5180 npm run serve`. Windows PowerShell: `$env:PORT="5180"; npm run serve`. |
 | Windows: `wrapped.config.json` не читается | Одиночный `\` ломает JSON. Пиши пути с прямыми слешами (`"E:/code"`) или с двойными обратными (`"E:\\code"`). |
-| Windows: проект не скрывается или не переименовывается | В `hideProjects` и `renameProjects` пиши имя папки (`"my-project"`), а не полный путь. |
 
 ## Структура проекта
 

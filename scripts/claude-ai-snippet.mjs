@@ -30,8 +30,13 @@ const out = join(ROOT, '.tmp', 'claude-ai-console.js');
 await writeFile(out, snippet);
 
 let copied = false;
-for (const [cmd, args] of [['pbcopy', []], ['clip', []], ['wl-copy', []], ['xclip', ['-selection', 'clipboard']]]) {
-  try { execFileSync(cmd, args, { input: snippet, stdio: ['pipe', 'ignore', 'ignore'] }); copied = true; break; } catch {}
+// On Windows clip.exe reads its input in the console code page (866 or 1251) and garbles
+// Cyrillic, so PowerShell copies the UTF-8 file instead.
+const copiers = process.platform === 'win32'
+  ? [['powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', `Set-Clipboard -Value (Get-Content -Raw -Encoding UTF8 -LiteralPath '${out.replace(/'/g, "''")}')`], null]]
+  : [['pbcopy', [], snippet], ['wl-copy', [], snippet], ['xclip', ['-selection', 'clipboard'], snippet]];
+for (const [cmd, args, input] of copiers) {
+  try { execFileSync(cmd, args, { input: input ?? '', stdio: ['pipe', 'ignore', 'ignore'] }); copied = true; break; } catch {}
 }
 
 console.log(`

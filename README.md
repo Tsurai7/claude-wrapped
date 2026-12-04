@@ -213,7 +213,6 @@ is computed: [`skills/claude-wrapped/references/data-sources.md`](skills/claude-
 | Empty or missing screens | Run `npm run check`. It lists what was found, what is missing and how to fix it. |
 | The port is busy | Choose another one with `PORT`. macOS / Linux: `PORT=5180 npm run serve`. Windows PowerShell: `$env:PORT="5180"; npm run serve`. |
 | Windows: `wrapped.config.json` is not read | A single `\` breaks JSON. Write paths with forward slashes (`"E:/code"`) or double backslashes (`"E:\\code"`). |
-| Windows: a project is not hidden or renamed | In `hideProjects` and `renameProjects` use the folder name (`"my-project"`), not the full path. |
 
 ## Project structure
 

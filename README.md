@@ -5,26 +5,26 @@
 Your year with Claude, told like a music streaming service's year-in-review.
 It is a local, mobile-first web app: it runs on your computer and your data never leaves it.
 
-> The texts inside the app are in Russian. This README, the agent instructions and the code comments are in English.
+> The app speaks **English and Russian**. The language is picked from your system: a Russian system gets Russian, any other gets English. To choose it yourself, set `"lang": "en"` or `"lang": "ru"` in `wrapped.config.json` and run `npm run collect` again. To switch only the interface for one visit, add `?lang=en` or `?lang=ru` to the address.
 
 ## Preview
 
-All screenshots show demo data of a made-up person (note the «демо-данные» badge).
+All screenshots show demo data of a made-up person (note the "demo data" badge).
 
 <table>
   <tr>
-    <td align="center"><img src="preview/01-home.jpeg" width="260" alt="Home screen"><br>Home</td>
-    <td align="center"><img src="preview/05-minutes.jpeg" width="260" alt="Minutes with Claude"><br>Minutes</td>
-    <td align="center"><img src="preview/09-genres.jpeg" width="260" alt="Top topics"><br>Topics</td>
+    <td align="center"><img src="preview/en/01-home.jpeg" width="260" alt="Home screen"><br>Home</td>
+    <td align="center"><img src="preview/en/05-minutes.jpeg" width="260" alt="Minutes with Claude"><br>Minutes</td>
+    <td align="center"><img src="preview/en/09-genres.jpeg" width="260" alt="Top topics"><br>Topics</td>
   </tr>
   <tr>
-    <td align="center"><img src="preview/16-pack.jpeg" width="260" alt="Project cards"><br>Project cards</td>
-    <td align="center"><img src="preview/18-tokens.jpeg" width="260" alt="Tokens"><br>Tokens</td>
-    <td align="center"><img src="preview/29-summary.jpeg" width="260" alt="Summary card"><br>Summary card</td>
+    <td align="center"><img src="preview/en/16-pack.jpeg" width="260" alt="Project cards"><br>Project cards</td>
+    <td align="center"><img src="preview/en/18-tokens.jpeg" width="260" alt="Tokens"><br>Tokens</td>
+    <td align="center"><img src="preview/en/29-summary.jpeg" width="260" alt="Summary card"><br>Summary card</td>
   </tr>
 </table>
 
-All 30 screens: [`preview/index.html`](preview/index.html) (clone the repo and open the file in a browser).
+All 30 screens: [`preview/en/index.html`](preview/en/index.html) (clone the repo and open the file in a browser). The same screens in Russian: [`preview/index.html`](preview/index.html).
 
 ## What's inside
 
@@ -70,7 +70,7 @@ npm run check       # shows what the screens will display and what to fix
 npm run serve       # starts the local server
 ```
 
-Then open **http://127.0.0.1:5174/app/** and press «Поехали» ("Let's go"). That tap also turns the sound on.
+Then open **http://127.0.0.1:5174/app/** and press "Let's go" («Поехали» in Russian). That tap also turns the sound on.
 
 Don't use claude.ai? Skip the first command.
 
@@ -84,13 +84,22 @@ is optional. Run `npm run collect` again after each change.
 [`wrapped.config.example.json`](wrapped.config.example.json) lists all fields. Its values are
 placeholders (a made-up name, city and plan), so don't copy it as is: delete what you don't need.
 
-**1. Feminine verb forms.** The Russian texts say «ты работал» by default. `"f"` switches them to «ты работала».
+**1. Choose the language.** `"en"` or `"ru"`. Without it the collector follows your system language.
+The collector writes its own texts (topic names, notes under the top sessions, city names) in this
+language and the app shows its interface in it.
+
+```json
+{ "lang": "en" }
+```
+
+**2. Feminine verb forms (Russian only).** The Russian texts say «ты работал» by default. `"f"` switches
+them to «ты работала». English texts do not depend on it.
 
 ```json
 { "gender": "f" }
 ```
 
-**2. Rename one project, hide another.** `renameProjects` maps a folder name (or path) to the name
+**3. Rename one project, hide another.** `renameProjects` maps a folder name (or path) to the name
 you want on screen. `hideProjects` removes projects by folder name or path.
 
 ```json
@@ -100,14 +109,14 @@ you want on screen. `hideProjects` removes projects by folder name or path.
 }
 ```
 
-**3. Set your city.** By default the city comes from the system time zone. If it is wrong, set it
+**4. Set your city.** By default the city comes from the system time zone. If it is wrong, set it
 yourself. `lat` and `lon` must be numbers, otherwise the field is ignored. The name is shown as you type it.
 
 ```json
 { "city": { "name": "Lisbon", "country": "Portugal", "lat": 38.7, "lon": -9.1 } }
 ```
 
-**4. Set your plan and price.** Pro and Max are detected. For Team, Enterprise or API, set the plan
+**5. Set your plan and price.** Pro and Max are detected. For Team, Enterprise or API, set the plan
 yourself to get the "subscription paid off N times" screen. `priceUSD` is the monthly price.
 
 ```json
@@ -118,7 +127,8 @@ All fields:
 
 | Field | What it does |
 |---|---|
-| `gender` | `"f"` for feminine verb forms; anything else means masculine |
+| `lang` | `"en"` or `"ru"`: the language of the app and of the texts made from your data. Default: your system language (Russian system → `ru`, otherwise `en`). The `WRAPPED_LANG` environment variable overrides it |
+| `gender` | `"f"` for feminine verb forms in Russian; anything else means masculine. English ignores it |
 | `name` | the name in the greeting, if the one from your account is wrong |
 | `year` | another year than 2026 |
 | `gitRoots` | folders where your repositories live |
@@ -134,11 +144,12 @@ Paths may start with `~` (your home folder).
 | Link | What it opens |
 |---|---|
 | `http://127.0.0.1:5174/app/` | your Wrapped (the demo, if you have not collected data yet) |
-| `http://127.0.0.1:5174/app/?sample` | the demo on made-up data, even if you have your own. Good for screenshots you want to share |
+| `http://127.0.0.1:5174/app/?sample` | the demo on made-up data, even if you have your own. Good for screenshots you want to share. It opens in your browser's language; `?sample&lang=en` and `?sample&lang=ru` pick one |
+| `http://127.0.0.1:5174/app/?lang=en` | your Wrapped with the interface in English (`?lang=ru`: in Russian). Texts made from your data stay in the language they were collected in: to change those, set `lang` in the config and run `npm run collect` |
 | `http://127.0.0.1:5174/app/#pack` | a specific story right away. `pack` is the story id |
 | `http://127.0.0.1:5174/app/?sample#summary` | both together: the demo, opened on the summary card |
 
-Story ids are listed in [`preview/index.html`](preview/index.html) under each screen and in
+Story ids are listed in [`preview/en/index.html`](preview/en/index.html) under each screen and in
 [`app/js/stories/`](app/js/stories/). The address bar always shows the id of the current story.
 
 ### Open it on your phone
@@ -165,13 +176,13 @@ Then open `http://<your computer's IP>:5174/app/` on the phone.
 
 | Gesture or key | Action |
 |---|---|
-| Swipe up, mouse wheel down, `↓`, `PageDown`, `Space`, `Enter`, the «Дальше» button | next story |
+| Swipe up, mouse wheel down, `↓`, `PageDown`, `Space`, `Enter`, the "Next" button | next story |
 | Swipe down, mouse wheel up, `↑`, `PageUp`, the back button | previous story |
 | `m` or the sound button | sound on / off |
 | Tap topic no. 1 | show example sessions for it |
 | Pull the strip on the pack | open the pack of project cards |
 | Swipe a card sideways (or tap it) | next project card |
-| «Поделиться» on the summary card | share or download the PNG (1080×1920) |
+| "Share" on the summary card | share or download the PNG (1080×1920) |
 
 Swipes also work with the mouse: drag the screen up or down.
 
@@ -195,9 +206,9 @@ is computed: [`skills/claude-wrapped/references/data-sources.md`](skills/claude-
 ## Privacy
 
 - Everything is computed locally. The app and the collector send nothing anywhere.
-- Your personal data lives only in three places: `data/` (except the demo file
-  `data/wrapped.sample.json`), `wrapped.config.json` and `app/assets/img/generated/`.
-- Git ignores all three: see [`.gitignore`](.gitignore). The only data file in the repository is the demo.
+- Your personal data lives only in three places: `data/` (except the two demo files,
+  `data/wrapped.sample.json` and `data/wrapped.sample-en.json`), `wrapped.config.json` and `app/assets/img/generated/`.
+- Git ignores all three: see [`.gitignore`](.gitignore). The only data files in the repository are the demos.
 - The claude.ai script is read-only. It reads your account through the site's own API inside your
   browser tab and changes nothing. Card and payment details are not requested.
 - The local server listens on `127.0.0.1` only, unless you set `HOST` yourself.
@@ -220,6 +231,7 @@ is computed: [`skills/claude-wrapped/references/data-sources.md`](skills/claude-
 app/                    the web app: static ES modules, no build step
   index.html
   js/core/              player, animation, music, formatting
+  js/i18n/              interface texts: ru.js and en.js
   js/stories/           one module per group of stories
   js/gl/                WebGL backgrounds and the globe
   js/ui/                top bar, covers, share card
@@ -229,11 +241,13 @@ collector/              Node scripts that read your local data
   sources/              Claude Code history and transcripts, local config, git
   build/                turns raw data into data/wrapped.json
   browser/              the read-only claude.ai export function
-  lib/                  config and helpers
+  lib/                  config, helpers, the collector's texts in two languages
 scripts/                serve, check, shots and other npm scripts
 data/
-  wrapped.sample.json   demo data (the only data file in git)
-preview/                screenshots of all 30 screens on demo data
+  wrapped.sample.json   demo data in Russian
+  wrapped.sample-en.json  demo data in English (the two demos are the only data files in git)
+preview/                screenshots of all 30 screens on demo data, in Russian
+  en/                   the same screens in English
 skills/claude-wrapped/  step-by-step instructions for coding agents
 .claude/skills/         pointer to the skill for Claude Code
 wrapped.config.example.json

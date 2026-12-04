@@ -9,6 +9,7 @@ import { copyFile, mkdir, readdir, writeFile } from 'node:fs/promises';
 import { join, dirname, extname } from 'node:path';
 import { homedir } from 'node:os';
 import { fileURLToPath } from 'node:url';
+import { say } from '../collector/lib/i18n.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const DST = join(ROOT, 'app/assets/fonts/local');
@@ -51,5 +52,5 @@ for (const [family, weight, style, re] of FACES) {
 }
 await writeFile(CSS, css);
 console.log(found
-  ? `шрифты: подключено ${found} из ${FACES.length} → app/styles/local-fonts.css`
-  : `своих шрифтов не нашлось (искал в ${DIRS.join(', ')}): используются открытые Unbounded, Onest, Oswald`);
+  ? say(`шрифты: подключено ${found} из ${FACES.length} → app/styles/local-fonts.css`, `fonts: plugged in ${found} of ${FACES.length} → app/styles/local-fonts.css`)
+  : say(`своих шрифтов не нашлось (искал в ${DIRS.join(', ')}): используются открытые Unbounded, Onest, Oswald`, `no fonts of your own found (looked in ${DIRS.join(', ')}): the open Unbounded, Onest and Oswald are used`));

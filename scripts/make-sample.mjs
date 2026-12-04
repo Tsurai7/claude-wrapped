@@ -6,19 +6,24 @@
 //   node scripts/make-sample.mjs                      → data/wrapped.sample.json (demo, ?sample)
 //   node scripts/make-sample.mjs --profile light      → data/wrapped.light.json (claude.ai only)
 //   node scripts/make-sample.mjs --profile code-only  → data/wrapped.code-only.json (no claude.ai, no git, no plan)
+//   node scripts/make-sample.mjs --lang en             → data/wrapped.sample-en.json (the English demo, ?sample&lang=en)
+//   node scripts/make-sample.mjs --lang en --profile light → data/wrapped.light-en.json
+// The Russian and the English person have the same year (same random seed, same
+// numbers) and their own names, city, projects and session titles.
 // Open any of them with ?data=<name>, e.g. /app/?data=light. Profiles exist to check
 // that every story copes with missing sources.
+const args = process.argv.slice(2);
+const profile = args.includes('--profile') ? args[args.indexOf('--profile') + 1] : 'full';
+const lang = args.includes('--lang') && args[args.indexOf('--lang') + 1] === 'en' ? 'en' : 'ru';
 process.env.WRAPPED_NO_CONFIG = '1'; // the demo must not pick up your wrapped.config.json
+process.env.WRAPPED_LANG = lang; // nor the system language: the collector writes its texts in this one
 process.env.TZ = 'UTC'; // same output on every machine (the collector reads local time)
 
 const { join } = await import('node:path');
 const { DATA, writeJSON } = await import('../collector/lib/util.mjs');
 const { buildWrapped } = await import('../collector/build/wrapped.mjs');
 
-const args = process.argv.slice(2);
-const profile = args.includes('--profile') ? args[args.indexOf('--profile') + 1] : 'full';
 const YEAR = 2026;
-const TZ = 'Europe/Lisbon';
 const OFFSET = 0;
 
 // ---- deterministic randomness -------------------------------------------------
@@ -35,8 +40,13 @@ const MIN = 60_000, DAY = 86_400_000;
 const at = (m, d, h = 0, min = 0) => Date.UTC(YEAR, m, d, h - OFFSET, min);
 
 // ---- the invented person --------------------------------------------------------
-const HOME = '/Users/alex';
-const PROJECTS = [
+// Russian: Алекс in Lisbon. English (further down): Sam in London. Both tables have
+// the same shape and sizes, so the random sequence, and with it every number, is shared.
+const RU = {};
+RU.NAME = 'Алекс';
+RU.HOME = '/Users/alex';
+RU.TZ = 'Europe/Lisbon';
+RU.PROJECTS = [
   // [folder, weight, session titles]
   ['moonlight', 9, ['Онбординг iOS-приложения Moonlight', 'Экран статистики на SwiftUI', 'Тёмная тема для iOS-приложения', 'Push-уведомления по расписанию в iOS', 'Почему падает сборка в TestFlight', 'Виджет на экран блокировки iPhone', 'Анимация луны на главном экране', 'Синхронизация с HealthKit на iPhone']],
   ['kitchen-atlas', 7, ['Парсер сайтов с рецептами', 'Поиск по ингредиентам в API', 'Лендинг Kitchen Atlas', 'Миграция базы на Postgres', 'Фото блюд в карточках', 'Ускорить загрузку сайта', 'Тесты для API рецептов']],
@@ -46,22 +56,58 @@ const PROJECTS = [
   ['garden-bot', 2, ['Телеграм-бот для полива', 'Расписание напоминаний', 'Деплой бота на сервер']],
   ['budget', 2, ['Разбор банковской выписки в CSV', 'Дашборд расходов по месяцам', 'Категории трат']],
 ];
-const WEB_TOPICS = [
+RU.WEB_TOPICS = [
   ['План поездки в Порту', null], ['Идеи для свадебного тоста', null], ['Рецепт рамена на неделю', 'Кухня'], ['Письмо арендодателю про ремонт', null],
   ['Объясни attention простыми словами', 'Учёба'], ['Сравни два ноутбука для работы', null], ['Подобрать шрифты для бренда', null],
   ['Резюме на английском', null], ['План тренировок на месяц', null], ['Сценарий ролика про кофе', null], ['Что посмотреть в Лиссабоне', null],
   ['Разбор статьи про диффузионные модели', 'Учёба'], ['Ответ клиенту без грубости', null], ['Меню для вечеринки', 'Кухня'],
   ['Как выбрать велосипед для города', null], ['Налоговый вычет за обучение', null], ['Подкаст: вопросы для гостя', null], ['Пост в канал про новый релиз', null],
 ];
-const MANTRA = 'Сначала покажи план, потом пиши код.';
-const PHRASES = [[MANTRA, 214], ['Объясни так, будто мне пять лет.', 96], ['Проверь, что всё работает, прежде чем отвечать.', 88], ['Сделай короче.', 61]];
-const WORDS = [['давай', 402], ['проверь', 288], ['экран', 241], ['почему', 197], ['сделай', 180], ['кнопка', 133], ['тест', 121], ['быстрее', 98], ['красиво', 87], ['вариант', 70], ['идея', 64], ['карточка', 52]];
-const ARTIFACTS = [
+RU.PHRASES = [['Сначала покажи план, потом пиши код.', 214], ['Объясни так, будто мне пять лет.', 96], ['Проверь, что всё работает, прежде чем отвечать.', 88], ['Сделай короче.', 61]];
+RU.WORDS = [['давай', 402], ['проверь', 288], ['экран', 241], ['почему', 197], ['сделай', 180], ['кнопка', 133], ['тест', 121], ['быстрее', 98], ['красиво', 87], ['вариант', 70], ['идея', 64], ['карточка', 52]];
+RU.ARTIFACTS = [
   ['План переезда', 'doc'], ['Калькулятор ипотеки', 'page'], ['Меню на неделю', 'doc'], ['Питч для инвесторов', 'slides'], ['Карта путешествий', 'page'],
   ['Трекер привычек', 'page'], ['Шпаргалка по Git', 'doc'], ['Бюджет на отпуск', 'data'], ['Список книг', 'data'], ['Расписание тренировок', 'page'],
   ['Резюме', 'doc'], ['Дашборд расходов', 'page'], ['Обложка подкаста', 'design'], ['Квиз для друзей', 'page'], ['Сравнение тарифов', 'data'],
   ['Схема квартиры', 'design'], ['Лендинг Kitchen Atlas', 'page'], ['Отчёт по диплому', 'slides'],
 ];
+RU.FIRST_EVER = 'Помощь с письмом арендодателю';
+RU.NOTE = 'Это демо: человек и все его данные выдуманы. Запусти npm run collect, чтобы увидеть свой год.';
+RU.DONE = (file, w) => `data/${file}: ${w.minutes.total} минут, ${w.songs.count} сессий и чатов, ${w.projects.count} проектов`;
+
+const EN = {};
+EN.NAME = 'Sam';
+EN.HOME = '/Users/sam';
+EN.TZ = 'Europe/London';
+EN.PROJECTS = [
+  ['tidepool', 9, ['Onboarding for the Tidepool iOS app', 'Stats screen in SwiftUI', 'Dark theme for the iOS app', 'Scheduled push notifications on iOS', 'Why the TestFlight build keeps failing', 'Lock screen widget for iPhone', 'Wave animation on the home screen', 'Syncing with HealthKit on iPhone']],
+  ['supper-club', 7, ['Scraper for recipe websites', 'Ingredient search in the API', 'Landing page for Supper Club', 'Moving the database to Postgres', 'Dish photos on the cards', 'Make the site load faster', 'Tests for the search API']],
+  ['thesis', 5, ['Outline for chapter two of my thesis', 'Literature review on transformers', 'Charts for the experiments', 'Proofread the abstract', 'Check the references and quotes']],
+  ['dotfiles', 3, ['Set up zsh and aliases', 'Backup script for my laptop', 'Free up disk space on the Mac', 'Homebrew after a clean install']],
+  ['tiny-dungeon', 3, ['Sprites for the pixel monsters', 'Game loop and collisions', 'Sounds for the mini game', 'Saving progress']],
+  ['plant-bot', 2, ['Telegram bot for watering plants', 'Reminder schedule', 'Deploy the bot to the server']],
+  ['ledger', 2, ['Parsing a bank statement CSV', 'Monthly expenses dashboard', 'Spending categories']],
+];
+EN.WEB_TOPICS = [
+  ['Trip plan for Porto', null], ['Ideas for a wedding toast', null], ['Ramen recipe for the week', 'Kitchen'], ['Letter to the landlord about repairs', null],
+  ['Explain attention in simple terms', 'Studies'], ['Compare two laptops for work', null], ['Pick fonts for a brand', null],
+  ['Rewrite my resume', null], ['Workout plan for the month', null], ['Script for a video about coffee', null], ['Things to do in Lisbon', null],
+  ['Breakdown of a paper on diffusion models', 'Studies'], ['Reply to a client without being rude', null], ['Menu for a party', 'Kitchen'],
+  ['How to choose a city bike', null], ['Tax deduction for tuition', null], ['Podcast: questions for a guest', null], ['Post for the channel about the new release', null],
+];
+EN.PHRASES = [['Show me the plan first, then write the code.', 214], ['Explain it like I’m five.', 96], ['Check that everything works before you answer.', 88], ['Make it shorter.', 61]];
+EN.WORDS = [['check', 402], ['screen', 288], ['button', 241], ['fix', 197], ['shorter', 180], ['test', 133], ['faster', 121], ['layout', 98], ['version', 87], ['option', 70], ['idea', 64], ['card', 52]];
+EN.ARTIFACTS = [
+  ['Moving plan', 'doc'], ['Mortgage calculator', 'page'], ['Menu for the week', 'doc'], ['Investor pitch', 'slides'], ['Travel map', 'page'],
+  ['Habit tracker', 'page'], ['Git cheat sheet', 'doc'], ['Vacation budget', 'data'], ['Reading list', 'data'], ['Workout schedule', 'page'],
+  ['Résumé', 'doc'], ['Expenses dashboard', 'page'], ['Podcast cover', 'design'], ['Quiz for friends', 'page'], ['Plan comparison', 'data'],
+  ['Apartment floor plan', 'design'], ['Supper Club landing page', 'page'], ['Thesis progress report', 'slides'],
+];
+EN.FIRST_EVER = 'Help with a letter to my landlord';
+EN.NOTE = 'This is a demo: the person and all their data are invented. Run npm run collect to see your own year.';
+EN.DONE = (file, w) => `data/${file}: ${w.minutes.total} minutes, ${w.songs.count} sessions and chats, ${w.projects.count} projects`;
+
+const { NAME, HOME, TZ, PROJECTS, WEB_TOPICS, PHRASES, WORDS, ARTIFACTS, FIRST_EVER, NOTE, DONE } = lang === 'en' ? EN : RU;
 const MODELS = [['claude-opus-4-7', 0, 5], ['claude-opus-5-5', 5, 12], ['claude-sonnet-5-5', 0, 12], ['claude-haiku-5-5', 2, 12]]; // [id, from month, to month)
 
 // When Alex writes: mostly evenings, a tail into the night.
@@ -130,7 +176,7 @@ const scUsage = (k) => ({ inputTokens: PER_PROMPT.in * scPrompts * k, outputToke
 
 const plan = profile === 'code-only' ? null : { organizationType: 'claude_max', rateLimitTier: 'default_claude_max_5x' };
 const config = useCode ? {
-  account: { name: 'Алекс', accountCreatedAt: '2024-03-02T10:00:00.000Z', subscriptionCreatedAt: '2024-05-20T10:00:00.000Z', ...plan },
+  account: { name: NAME, accountCreatedAt: '2024-03-02T10:00:00.000Z', subscriptionCreatedAt: '2024-05-20T10:00:00.000Z', ...plan },
   claudeCode: { firstStartTime: '2025-03-14T18:20:00.000Z', startups: 1240, terminal: 'Terminal', skillUsage: { review: 48, 'write-tests': 31, deploy: 22, translate: 9 }, pluginUsage: {} },
   prices: {},
   statsCache: { from: '2026-05-10T08:00:00.000Z', to: '2026-06-20', modelUsage: { 'claude-opus-4-7': scUsage(0.9), 'claude-sonnet-5-5': scUsage(0.1) }, dailyTokens: daily, longestSession: { messageCount: 212, duration: 9.5 * 3_600_000 } },
@@ -165,11 +211,11 @@ if (useWeb) {
   }
   const humanMsgs = convs.reduce((n, c) => n + c.human, 0);
   web = {
-    account: { displayName: 'Алекс', createdAt: '2024-03-02T10:00:00.000Z' },
+    account: { displayName: NAME, createdAt: '2024-03-02T10:00:00.000Z' },
     plan: { tier: profile === 'light' ? null : 'default_claude_max_5x', capabilities: ['chat', profile === 'light' ? 'claude_pro' : 'claude_max'] },
     usage: { fiveHour: 12, sevenDay: 41 },
     publishedArtifacts: ARTIFACTS.slice(0, 7).map(([name], i) => ({ name, created: new Date(at(2 + i, 10)).toISOString(), deleted: false })),
-    allTime: { conversations: convs.length + 410, firstEver: { name: 'Помощь с письмом арендодателю', created: '2024-03-02T10:00:00.000Z' } },
+    allTime: { conversations: convs.length + 410, firstEver: { name: FIRST_EVER, created: '2024-03-02T10:00:00.000Z' } },
     year: {
       conversations: convs.length, humanMsgs, assistantMsgs: humanMsgs, humanChars: humanMsgs * 310, assistantChars: humanMsgs * 2400, files: 96,
       fileKinds: { image: 61, pdf: 23, csv: 12 },
@@ -182,7 +228,9 @@ if (useWeb) {
 
 // ---- git and artifacts ----------------------------------------------------------
 const git = profile === 'full' ? (() => {
-  const repos = [['moonlight', 412, 486], ['kitchen-atlas', 288, 351], ['pixel-pals', 97, 140], ['dotfiles', 61, 133], ['garden-bot', 44, 52], ['budget', 29, 40]]
+  // [index in PROJECTS, commits with Claude, all commits]
+  const repos = [[0, 412, 486], [1, 288, 351], [4, 97, 140], [3, 61, 133], [5, 44, 52], [6, 29, 40]]
+    .map(([i, claudeCommits, commits]) => [PROJECTS[i][0], claudeCommits, commits])
     .map(([repo, claudeCommits, commits]) => ({ repo, path: `${HOME}/Projects/${repo}`, commits, claudeCommits, claudeAdded: claudeCommits * 212, claudeRemoved: claudeCommits * 71 }));
   const sum = (k) => repos.reduce((n, r) => n + r[k], 0);
   return { reposScanned: 14, reposActive: repos.length, commits: sum('commits'), claudeCommits: sum('claudeCommits'), claudeAdded: sum('claudeAdded'), claudeRemoved: sum('claudeRemoved'), repos };
@@ -194,10 +242,11 @@ const artifacts = profile === 'full'
 // ---- build ----------------------------------------------------------------------
 const wrapped = buildWrapped({ history, transcripts, config, git, web, artifacts, timeZone: TZ, utcOffsetH: OFFSET });
 wrapped.meta = { ...wrapped.meta, generatedAt: '2026-12-01T12:00:00.000Z', sample: true, profile,
-  notes: ['Это демо: человек и все его данные выдуманы. Запусти npm run collect, чтобы увидеть свой год.'] };
+  notes: [NOTE] };
 if (wrapped.claudeCode) wrapped.claudeCode.terminal = 'Terminal';
 for (const p of wrapped.projects?.top || []) if (p.path) p.path = p.path.replace(HOME, '~');
 
-const file = profile === 'full' ? 'wrapped.sample.json' : `wrapped.${profile}.json`;
+const suffix = lang === 'en' ? '-en' : ''; // "-en", not ".en": scripts/serve.mjs serves data/wrapped.<name>.json only
+const file = `wrapped.${profile === 'full' ? 'sample' : profile}${suffix}.json`;
 await writeJSON(join(DATA, file), wrapped, true);
-console.log(`data/${file}: ${wrapped.minutes.total} минут, ${wrapped.songs.count} сессий и чатов, ${wrapped.projects.count} проектов`);
+console.log(DONE(file, wrapped));

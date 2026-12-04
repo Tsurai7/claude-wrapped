@@ -1,9 +1,10 @@
-# Personal data never goes into git. Only data/wrapped.sample.json is committed.
+# Personal data never goes into git. Only the demos (data/wrapped.sample.json, data/wrapped.sample-en.json) are committed.
 data/raw/
 data/wrapped.json
 # test profiles from npm run sample -- --profile …
 data/wrapped.*.json
 !data/wrapped.sample.json
+!data/wrapped.sample-en.json
 wrapped.config.json
 node_modules/
 .DS_Store

@@ -1,0 +1,1933 @@
+{
+ "meta": {
+  "year": 2026,
+  "lang": "en",
+  "generatedAt": "2026-12-01T12:00:00.000Z",
+  "timeZone": "Europe/London",
+  "sources": {
+   "claudeCodeHistory": true,
+   "claudeCodeTranscripts": 67,
+   "claudeAi": true,
+   "git": true,
+   "artifacts": true
+  },
+  "notes": [
+   "This is a demo: the person and all their data are invented. Run npm run collect to see your own year."
+  ],
+  "sample": true,
+  "profile": "full"
+ },
+ "user": {
+  "name": "Sam",
+  "gender": "m",
+  "plan": "Max 5x",
+  "planPrice": 100,
+  "memberSince": "2024-03-02T10:00:00.000Z",
+  "subscriberSince": "2024-05-20T10:00:00.000Z"
+ },
+ "opener": {
+  "messages": 10264
+ },
+ "first": {
+  "at": "2026-01-04T00:00:00.000Z",
+  "source": "claude.ai",
+  "title": "Menu for a party",
+  "prompt": "Menu for a party",
+  "project": "Kitchen",
+  "dateLabel": "January 4"
+ },
+ "minutes": {
+  "total": 64579,
+  "claudeCode": 55235,
+  "claudeAi": 11364,
+  "activeDays": 299,
+  "longestStreak": {
+   "days": 41,
+   "from": "2026-04-25",
+   "to": "2026-06-04"
+  },
+  "busiestDay": {
+   "date": "2026-01-24",
+   "minutes": 791
+  },
+  "monthly": {
+   "2026-01": 5066,
+   "2026-02": 3760,
+   "2026-03": 5396,
+   "2026-04": 4276,
+   "2026-05": 6557,
+   "2026-06": 5314,
+   "2026-07": 4845,
+   "2026-08": 5993,
+   "2026-09": 5840,
+   "2026-10": 8685,
+   "2026-11": 8530,
+   "2026-12": 317
+  },
+  "hour": [
+   4453,
+   3238,
+   2391,
+   1444,
+   1077,
+   915,
+   605,
+   646,
+   513,
+   373,
+   1316,
+   2032,
+   2435,
+   1945,
+   2486,
+   3157,
+   3074,
+   3275,
+   3302,
+   3239,
+   4752,
+   6024,
+   6376,
+   5511
+  ]
+ },
+ "age": {
+  "value": 21,
+  "reasons": [
+   "you rarely say “thanks”",
+   "28% of your time with Claude is at night",
+   "your average prompt is 236 characters long"
+  ]
+ },
+ "genres": {
+  "count": 20,
+  "classified": 740,
+  "of": 763,
+  "top": [
+   {
+    "name": "iOS and mobile apps",
+    "count": 114,
+    "share": 0.15405405405405406,
+    "tracks": [
+     "Scheduled push notifications on iOS",
+     "Why the TestFlight build keeps failing",
+     "Onboarding for the Tidepool iOS app",
+     "Lock screen widget for iPhone"
+    ]
+   },
+   {
+    "name": "Documents and writing",
+    "count": 57,
+    "share": 0.07702702702702703,
+    "tracks": [
+     "Proofread the abstract",
+     "Reply to a client without being rude",
+     "Ideas for a wedding toast",
+     "Rewrite my resume"
+    ]
+   },
+   {
+    "name": "Websites and frontend",
+    "count": 54,
+    "share": 0.07297297297297298,
+    "tracks": [
+     "Make the site load faster",
+     "Scraper for recipe websites",
+     "Monthly expenses dashboard",
+     "Landing page for Supper Club"
+    ]
+   },
+   {
+    "name": "Computer setup",
+    "count": 49,
+    "share": 0.06621621621621622,
+    "tracks": [
+     "Homebrew after a clean install",
+     "Free up disk space on the Mac",
+     "Backup script for my laptop",
+     "Compare two laptops for work"
+    ]
+   },
+   {
+    "name": "Home life",
+    "count": 49,
+    "share": 0.06621621621621622,
+    "tracks": [
+     "Menu for a party",
+     "Ramen recipe for the week",
+     "Letter to the landlord about repairs"
+    ]
+   }
+  ],
+  "all": [
+   [
+    "iOS and mobile apps",
+    114
+   ],
+   [
+    "Documents and writing",
+    57
+   ],
+   [
+    "Websites and frontend",
+    54
+   ],
+   [
+    "Computer setup",
+    49
+   ],
+   [
+    "Home life",
+    49
+   ],
+   [
+    "Code",
+    49
+   ],
+   [
+    "Studying",
+    47
+   ],
+   [
+    "Image generation",
+    43
+   ],
+   [
+    "Data and analytics",
+    38
+   ],
+   [
+    "Music and sound",
+    33
+   ],
+   [
+    "Posts and social media",
+    32
+   ],
+   [
+    "Trips",
+    32
+   ],
+   [
+    "Money and subscriptions",
+    29
+   ],
+   [
+    "Research",
+    26
+   ],
+   [
+    "Shopping",
+    21
+   ],
+   [
+    "Video and editing",
+    19
+   ],
+   [
+    "Bug fixing",
+    19
+   ],
+   [
+    "Health and fitness",
+    15
+   ],
+   [
+    "Design",
+    8
+   ],
+   [
+    "Servers and deploys",
+    6
+   ]
+  ]
+ },
+ "songs": {
+  "count": 763,
+  "claudeCode": 479,
+  "claudeAi": 284,
+  "countdown": [
+   {
+    "rank": 1,
+    "title": "Sprites for the pixel monsters",
+    "artist": "tiny-dungeon",
+    "plays": 89,
+    "source": "code",
+    "note": "Started in September. You sent 89 prompts in it."
+   },
+   {
+    "rank": 2,
+    "title": "Homebrew after a clean install",
+    "artist": "dotfiles",
+    "plays": 89,
+    "source": "code",
+    "note": "Started in November. You sent 89 prompts in it."
+   },
+   {
+    "rank": 3,
+    "title": "Reminder schedule",
+    "artist": "plant-bot",
+    "plays": 86,
+    "source": "code",
+    "note": "Started in March. You sent 86 prompts in it."
+   }
+  ],
+  "top5": [
+   {
+    "title": "Sprites for the pixel monsters",
+    "artist": "tiny-dungeon",
+    "plays": 89,
+    "source": "code"
+   },
+   {
+    "title": "Homebrew after a clean install",
+    "artist": "dotfiles",
+    "plays": 89,
+    "source": "code"
+   },
+   {
+    "title": "Reminder schedule",
+    "artist": "plant-bot",
+    "plays": 86,
+    "source": "code"
+   },
+   {
+    "title": "Free up disk space on the Mac",
+    "artist": "dotfiles",
+    "plays": 84,
+    "source": "code"
+   },
+   {
+    "title": "Game loop and collisions",
+    "artist": "tiny-dungeon",
+    "plays": 83,
+    "source": "code"
+   }
+  ],
+  "grid": [
+   "Sprites for the pixel monsters",
+   "Homebrew after a clean install",
+   "Reminder schedule",
+   "Free up disk space on the Mac",
+   "Game loop and collisions",
+   "Backup script for my laptop",
+   "Scheduled push notifications on iOS",
+   "Dish photos on the cards",
+   "Ingredient search in the API",
+   "Proofread the abstract",
+   "Parsing a bank statement CSV",
+   "Tests for the search API",
+   "Why the TestFlight build keeps failing",
+   "Charts for the experiments",
+   "Outline for chapter two of my thesis",
+   "Tests for the search API",
+   "Ingredient search in the API",
+   "Dish photos on the cards",
+   "Homebrew after a clean install",
+   "Homebrew after a clean install",
+   "Outline for chapter two of my thesis",
+   "Make the site load faster",
+   "Game loop and collisions",
+   "Scraper for recipe websites",
+   "Wave animation on the home screen",
+   "Tests for the search API",
+   "Scraper for recipe websites",
+   "Spending categories",
+   "Literature review on transformers",
+   "Telegram bot for watering plants",
+   "Onboarding for the Tidepool iOS app",
+   "Make the site load faster",
+   "Literature review on transformers",
+   "Monthly expenses dashboard",
+   "Proofread the abstract",
+   "Monthly expenses dashboard",
+   "Sounds for the mini game",
+   "Onboarding for the Tidepool iOS app",
+   "Outline for chapter two of my thesis",
+   "Ingredient search in the API",
+   "Lock screen widget for iPhone",
+   "Backup script for my laptop",
+   "Dish photos on the cards",
+   "Outline for chapter two of my thesis",
+   "Lock screen widget for iPhone",
+   "Scheduled push notifications on iOS",
+   "How to choose a city bike",
+   "Moving the database to Postgres",
+   "Tests for the search API",
+   "Dish photos on the cards",
+   "Reply to a client without being rude",
+   "Scraper for recipe websites",
+   "Explain attention in simple terms",
+   "Compare two laptops for work",
+   "Workout plan for the month",
+   "Stats screen in SwiftUI",
+   "Workout plan for the month",
+   "Saving progress",
+   "Landing page for Supper Club",
+   "Ingredient search in the API",
+   "Tax deduction for tuition",
+   "Reply to a client without being rude",
+   "Homebrew after a clean install",
+   "Landing page for Supper Club",
+   "Syncing with HealthKit on iPhone",
+   "Ingredient search in the API",
+   "Scraper for recipe websites",
+   "Spending categories",
+   "Reminder schedule",
+   "Moving the database to Postgres",
+   "Syncing with HealthKit on iPhone",
+   "Telegram bot for watering plants",
+   "Proofread the abstract",
+   "Saving progress",
+   "Menu for a party",
+   "Compare two laptops for work",
+   "Post for the channel about the new release",
+   "Scheduled push notifications on iOS",
+   "Sprites for the pixel monsters",
+   "Parsing a bank statement CSV",
+   "Spending categories",
+   "Tests for the search API",
+   "Why the TestFlight build keeps failing",
+   "Telegram bot for watering plants",
+   "Post for the channel about the new release",
+   "Stats screen in SwiftUI",
+   "Deploy the bot to the server",
+   "Scheduled push notifications on iOS",
+   "Homebrew after a clean install",
+   "Reply to a client without being rude",
+   "Parsing a bank statement CSV",
+   "Proofread the abstract",
+   "Check the references and quotes",
+   "Sprites for the pixel monsters",
+   "Scraper for recipe websites",
+   "Ideas for a wedding toast",
+   "Ramen recipe for the week",
+   "Proofread the abstract",
+   "Ingredient search in the API",
+   "Proofread the abstract",
+   "Moving the database to Postgres",
+   "Literature review on transformers",
+   "Dish photos on the cards",
+   "Dark theme for the iOS app",
+   "Proofread the abstract",
+   "Reply to a client without being rude",
+   "Ingredient search in the API",
+   "Ingredient search in the API",
+   "Menu for a party",
+   "Lock screen widget for iPhone",
+   "Parsing a bank statement CSV",
+   "Reminder schedule",
+   "Dark theme for the iOS app",
+   "Syncing with HealthKit on iPhone",
+   "Stats screen in SwiftUI",
+   "Ingredient search in the API",
+   "Make the site load faster",
+   "Monthly expenses dashboard",
+   "Parsing a bank statement CSV",
+   "How to choose a city bike"
+  ],
+  "longest": {
+   "messages": 212,
+   "hours": 10
+  }
+ },
+ "place": {
+  "key": "sofa",
+  "name": "Night",
+  "city": "London",
+  "country": "UK",
+  "lat": 51.5,
+  "lon": -0.1,
+  "time": "22:12",
+  "chips": [
+   {
+    "title": "Sprites for the pixel monsters",
+    "artist": "tiny-dungeon"
+   },
+   {
+    "title": "Homebrew after a clean install",
+    "artist": "dotfiles"
+   },
+   {
+    "title": "Reminder schedule",
+    "artist": "plant-bot"
+   },
+   {
+    "title": "Free up disk space on the Mac",
+    "artist": "dotfiles"
+   },
+   {
+    "title": "Game loop and collisions",
+    "artist": "tiny-dungeon"
+   },
+   {
+    "title": "Backup script for my laptop",
+    "artist": "dotfiles"
+   }
+  ]
+ },
+ "projects": {
+  "count": 9,
+  "top": [
+   {
+    "name": "supper-club",
+    "source": "code",
+    "minutes": 16836,
+    "share": 0.2607039440065656,
+    "prompts": 2405,
+    "sessions": 129,
+    "commits": 288,
+    "path": "~/Projects/supper-club"
+   },
+   {
+    "name": "tidepool",
+    "source": "code",
+    "minutes": 12968,
+    "share": 0.20080831229966398,
+    "prompts": 1916,
+    "sessions": 126,
+    "commits": 412,
+    "path": "~/Projects/tidepool"
+   },
+   {
+    "name": "thesis",
+    "source": "code",
+    "minutes": 10291,
+    "share": 0.15935520834946346,
+    "prompts": 1415,
+    "sessions": 80,
+    "commits": 0,
+    "path": "~/Projects/thesis"
+   },
+   {
+    "name": "dotfiles",
+    "source": "code",
+    "minutes": 5396,
+    "share": 0.0835565741185215,
+    "prompts": 738,
+    "sessions": 35,
+    "commits": 61,
+    "path": "~/Projects/dotfiles"
+   },
+   {
+    "name": "tiny-dungeon",
+    "source": "code",
+    "minutes": 5122,
+    "share": 0.07931370879078338,
+    "prompts": 696,
+    "sessions": 42,
+    "commits": 97,
+    "path": "~/Projects/tiny-dungeon"
+   }
+  ],
+  "rest": [
+   "ledger",
+   "plant-bot",
+   "Kitchen",
+   "Studies"
+  ]
+ },
+ "tokens": {
+  "total": 20887234503,
+  "measured": 5710473720,
+  "estimatedPart": 15175471500,
+  "claudeAi": 1289283,
+  "output": 17373600,
+  "cacheRead": 5372100000,
+  "apiCostUSD": 17897,
+  "measuredCostUSD": 4893,
+  "estimated": true,
+  "windows": {
+   "statsCache": {
+    "from": "2026-05-10",
+    "to": "2026-06-20"
+   },
+   "transcripts": {
+    "from": "2026-11-03"
+   },
+   "measuredPrompts": 2286,
+   "gapPrompts": 6075
+  },
+  "models": [
+   {
+    "model": "claude-opus-5-5",
+    "output": 8594688,
+    "total": 2824960858,
+    "share": 0.4946981627296588
+   },
+   {
+    "model": "claude-opus-4-7",
+    "output": 7318800,
+    "total": 2405593260,
+    "share": 0.421259842519685
+   },
+   {
+    "model": "claude-sonnet-5-5",
+    "output": 813200,
+    "total": 267288140,
+    "share": 0.046806649168853895
+   },
+   {
+    "model": "claude-haiku-5-5",
+    "output": 646912,
+    "total": 212631462,
+    "share": 0.037235345581802276
+   }
+  ]
+ },
+ "usage": {
+  "checks": 418,
+  "clears": 362,
+  "resumes": 97,
+  "modelSwitches": 58,
+  "weeklyMaxed": 0,
+  "samples": [
+   [
+    1772409600000,
+    5
+   ],
+   [
+    1772496000000,
+    10
+   ],
+   [
+    1772582400000,
+    15
+   ],
+   [
+    1772668800000,
+    20
+   ],
+   [
+    1772755200000,
+    25
+   ],
+   [
+    1772841600000,
+    30
+   ],
+   [
+    1772928000000,
+    35
+   ],
+   [
+    1773014400000,
+    8
+   ],
+   [
+    1773100800000,
+    16
+   ],
+   [
+    1773187200000,
+    24
+   ],
+   [
+    1773273600000,
+    33
+   ],
+   [
+    1773360000000,
+    41
+   ],
+   [
+    1773446400000,
+    49
+   ],
+   [
+    1773532800000,
+    57
+   ],
+   [
+    1773619200000,
+    8
+   ],
+   [
+    1773705600000,
+    16
+   ],
+   [
+    1773792000000,
+    24
+   ],
+   [
+    1773878400000,
+    33
+   ],
+   [
+    1773964800000,
+    41
+   ],
+   [
+    1774051200000,
+    49
+   ],
+   [
+    1774137600000,
+    57
+   ],
+   [
+    1774224000000,
+    7
+   ],
+   [
+    1774310400000,
+    13
+   ],
+   [
+    1774396800000,
+    20
+   ],
+   [
+    1774483200000,
+    27
+   ],
+   [
+    1774569600000,
+    34
+   ],
+   [
+    1774656000000,
+    40
+   ],
+   [
+    1774742400000,
+    47
+   ],
+   [
+    1774828800000,
+    11
+   ],
+   [
+    1774915200000,
+    21
+   ],
+   [
+    1775001600000,
+    32
+   ],
+   [
+    1775088000000,
+    42
+   ],
+   [
+    1775174400000,
+    53
+   ],
+   [
+    1775260800000,
+    63
+   ],
+   [
+    1775347200000,
+    74
+   ],
+   [
+    1775433600000,
+    10
+   ],
+   [
+    1775520000000,
+    19
+   ],
+   [
+    1775606400000,
+    29
+   ],
+   [
+    1775692800000,
+    38
+   ],
+   [
+    1775779200000,
+    48
+   ],
+   [
+    1775865600000,
+    57
+   ],
+   [
+    1775952000000,
+    67
+   ],
+   [
+    1776038400000,
+    10
+   ],
+   [
+    1776124800000,
+    21
+   ],
+   [
+    1776211200000,
+    31
+   ],
+   [
+    1776297600000,
+    42
+   ],
+   [
+    1776384000000,
+    52
+   ],
+   [
+    1776470400000,
+    63
+   ],
+   [
+    1776556800000,
+    73
+   ],
+   [
+    1776643200000,
+    10
+   ],
+   [
+    1776729600000,
+    19
+   ],
+   [
+    1776816000000,
+    29
+   ],
+   [
+    1776902400000,
+    38
+   ],
+   [
+    1776988800000,
+    48
+   ],
+   [
+    1777075200000,
+    57
+   ],
+   [
+    1777161600000,
+    67
+   ],
+   [
+    1777248000000,
+    10
+   ],
+   [
+    1777334400000,
+    21
+   ],
+   [
+    1777420800000,
+    31
+   ],
+   [
+    1777507200000,
+    42
+   ],
+   [
+    1777593600000,
+    52
+   ],
+   [
+    1777680000000,
+    63
+   ],
+   [
+    1777766400000,
+    73
+   ],
+   [
+    1777852800000,
+    9
+   ],
+   [
+    1777939200000,
+    18
+   ],
+   [
+    1778025600000,
+    27
+   ],
+   [
+    1778112000000,
+    35
+   ],
+   [
+    1778198400000,
+    44
+   ],
+   [
+    1778284800000,
+    53
+   ],
+   [
+    1778371200000,
+    62
+   ],
+   [
+    1778457600000,
+    8
+   ],
+   [
+    1778544000000,
+    15
+   ],
+   [
+    1778630400000,
+    23
+   ],
+   [
+    1778716800000,
+    30
+   ],
+   [
+    1778803200000,
+    38
+   ],
+   [
+    1778889600000,
+    45
+   ],
+   [
+    1778976000000,
+    53
+   ],
+   [
+    1779062400000,
+    9
+   ],
+   [
+    1779148800000,
+    18
+   ],
+   [
+    1779235200000,
+    27
+   ],
+   [
+    1779321600000,
+    35
+   ],
+   [
+    1779408000000,
+    44
+   ],
+   [
+    1779494400000,
+    53
+   ],
+   [
+    1779580800000,
+    62
+   ],
+   [
+    1779667200000,
+    11
+   ],
+   [
+    1779753600000,
+    21
+   ],
+   [
+    1779840000000,
+    32
+   ],
+   [
+    1779926400000,
+    42
+   ],
+   [
+    1780012800000,
+    53
+   ],
+   [
+    1780099200000,
+    63
+   ],
+   [
+    1780185600000,
+    74
+   ],
+   [
+    1780272000000,
+    10
+   ],
+   [
+    1780358400000,
+    20
+   ],
+   [
+    1780444800000,
+    30
+   ],
+   [
+    1780531200000,
+    40
+   ],
+   [
+    1780617600000,
+    50
+   ],
+   [
+    1780704000000,
+    60
+   ],
+   [
+    1780790400000,
+    70
+   ],
+   [
+    1780876800000,
+    10
+   ],
+   [
+    1780963200000,
+    20
+   ],
+   [
+    1781049600000,
+    30
+   ],
+   [
+    1781136000000,
+    39
+   ],
+   [
+    1781222400000,
+    49
+   ],
+   [
+    1781308800000,
+    59
+   ],
+   [
+    1781395200000,
+    69
+   ],
+   [
+    1781481600000,
+    8
+   ],
+   [
+    1781568000000,
+    16
+   ],
+   [
+    1781654400000,
+    24
+   ],
+   [
+    1781740800000,
+    32
+   ],
+   [
+    1781827200000,
+    40
+   ],
+   [
+    1781913600000,
+    48
+   ],
+   [
+    1782000000000,
+    56
+   ],
+   [
+    1782086400000,
+    11
+   ],
+   [
+    1782172800000,
+    21
+   ],
+   [
+    1782259200000,
+    32
+   ],
+   [
+    1782345600000,
+    42
+   ],
+   [
+    1782432000000,
+    53
+   ],
+   [
+    1782518400000,
+    63
+   ],
+   [
+    1782604800000,
+    74
+   ],
+   [
+    1782691200000,
+    8
+   ],
+   [
+    1782777600000,
+    15
+   ],
+   [
+    1782864000000,
+    23
+   ],
+   [
+    1782950400000,
+    31
+   ],
+   [
+    1783036800000,
+    39
+   ],
+   [
+    1783123200000,
+    46
+   ],
+   [
+    1783209600000,
+    54
+   ],
+   [
+    1783296000000,
+    8
+   ],
+   [
+    1783382400000,
+    17
+   ],
+   [
+    1783468800000,
+    25
+   ],
+   [
+    1783555200000,
+    33
+   ],
+   [
+    1783641600000,
+    41
+   ],
+   [
+    1783728000000,
+    50
+   ],
+   [
+    1783814400000,
+    58
+   ],
+   [
+    1783900800000,
+    5
+   ],
+   [
+    1783987200000,
+    10
+   ],
+   [
+    1784073600000,
+    15
+   ],
+   [
+    1784160000000,
+    21
+   ],
+   [
+    1784246400000,
+    26
+   ],
+   [
+    1784332800000,
+    31
+   ],
+   [
+    1784419200000,
+    36
+   ],
+   [
+    1784505600000,
+    10
+   ],
+   [
+    1784592000000,
+    21
+   ],
+   [
+    1784678400000,
+    31
+   ],
+   [
+    1784764800000,
+    41
+   ],
+   [
+    1784851200000,
+    51
+   ],
+   [
+    1784937600000,
+    62
+   ],
+   [
+    1785024000000,
+    72
+   ],
+   [
+    1785110400000,
+    4
+   ],
+   [
+    1785196800000,
+    9
+   ],
+   [
+    1785283200000,
+    13
+   ],
+   [
+    1785369600000,
+    17
+   ],
+   [
+    1785456000000,
+    21
+   ],
+   [
+    1785542400000,
+    26
+   ],
+   [
+    1785628800000,
+    30
+   ],
+   [
+    1785715200000,
+    7
+   ],
+   [
+    1785801600000,
+    13
+   ],
+   [
+    1785888000000,
+    20
+   ],
+   [
+    1785974400000,
+    27
+   ],
+   [
+    1786060800000,
+    34
+   ],
+   [
+    1786147200000,
+    40
+   ],
+   [
+    1786233600000,
+    47
+   ],
+   [
+    1786320000000,
+    10
+   ],
+   [
+    1786406400000,
+    21
+   ],
+   [
+    1786492800000,
+    31
+   ],
+   [
+    1786579200000,
+    41
+   ],
+   [
+    1786665600000,
+    51
+   ],
+   [
+    1786752000000,
+    62
+   ],
+   [
+    1786838400000,
+    72
+   ],
+   [
+    1786924800000,
+    6
+   ],
+   [
+    1787011200000,
+    12
+   ],
+   [
+    1787097600000,
+    18
+   ],
+   [
+    1787184000000,
+    25
+   ],
+   [
+    1787270400000,
+    31
+   ],
+   [
+    1787356800000,
+    37
+   ],
+   [
+    1787443200000,
+    43
+   ],
+   [
+    1787529600000,
+    5
+   ],
+   [
+    1787616000000,
+    11
+   ],
+   [
+    1787702400000,
+    16
+   ],
+   [
+    1787788800000,
+    21
+   ],
+   [
+    1787875200000,
+    26
+   ],
+   [
+    1787961600000,
+    32
+   ],
+   [
+    1788048000000,
+    37
+   ],
+   [
+    1788134400000,
+    10
+   ],
+   [
+    1788220800000,
+    21
+   ],
+   [
+    1788307200000,
+    31
+   ],
+   [
+    1788393600000,
+    41
+   ],
+   [
+    1788480000000,
+    51
+   ],
+   [
+    1788566400000,
+    62
+   ],
+   [
+    1788652800000,
+    72
+   ],
+   [
+    1788739200000,
+    10
+   ],
+   [
+    1788825600000,
+    20
+   ],
+   [
+    1788912000000,
+    30
+   ],
+   [
+    1788998400000,
+    41
+   ],
+   [
+    1789084800000,
+    51
+   ],
+   [
+    1789171200000,
+    61
+   ],
+   [
+    1789257600000,
+    71
+   ],
+   [
+    1789344000000,
+    6
+   ],
+   [
+    1789430400000,
+    11
+   ],
+   [
+    1789516800000,
+    17
+   ],
+   [
+    1789603200000,
+    23
+   ],
+   [
+    1789689600000,
+    29
+   ],
+   [
+    1789776000000,
+    34
+   ],
+   [
+    1789862400000,
+    40
+   ],
+   [
+    1789948800000,
+    10
+   ],
+   [
+    1790035200000,
+    19
+   ],
+   [
+    1790121600000,
+    29
+   ],
+   [
+    1790208000000,
+    39
+   ],
+   [
+    1790294400000,
+    49
+   ],
+   [
+    1790380800000,
+    58
+   ],
+   [
+    1790467200000,
+    68
+   ],
+   [
+    1790553600000,
+    10
+   ],
+   [
+    1790640000000,
+    20
+   ],
+   [
+    1790726400000,
+    30
+   ],
+   [
+    1790812800000,
+    39
+   ],
+   [
+    1790899200000,
+    49
+   ],
+   [
+    1790985600000,
+    59
+   ],
+   [
+    1791072000000,
+    69
+   ],
+   [
+    1791158400000,
+    11
+   ],
+   [
+    1791244800000,
+    22
+   ],
+   [
+    1791331200000,
+    33
+   ],
+   [
+    1791417600000,
+    45
+   ],
+   [
+    1791504000000,
+    56
+   ],
+   [
+    1791590400000,
+    67
+   ],
+   [
+    1791676800000,
+    78
+   ],
+   [
+    1791763200000,
+    9
+   ],
+   [
+    1791849600000,
+    18
+   ],
+   [
+    1791936000000,
+    27
+   ],
+   [
+    1792022400000,
+    36
+   ],
+   [
+    1792108800000,
+    45
+   ],
+   [
+    1792195200000,
+    54
+   ],
+   [
+    1792281600000,
+    63
+   ],
+   [
+    1792368000000,
+    13
+   ],
+   [
+    1792454400000,
+    25
+   ],
+   [
+    1792540800000,
+    38
+   ],
+   [
+    1792627200000,
+    51
+   ],
+   [
+    1792713600000,
+    64
+   ],
+   [
+    1792800000000,
+    76
+   ],
+   [
+    1792886400000,
+    89
+   ],
+   [
+    1792972800000,
+    12
+   ],
+   [
+    1793059200000,
+    23
+   ],
+   [
+    1793145600000,
+    35
+   ],
+   [
+    1793232000000,
+    46
+   ],
+   [
+    1793318400000,
+    58
+   ],
+   [
+    1793404800000,
+    69
+   ],
+   [
+    1793491200000,
+    81
+   ],
+   [
+    1793577600000,
+    11
+   ],
+   [
+    1793664000000,
+    21
+   ],
+   [
+    1793750400000,
+    32
+   ],
+   [
+    1793836800000,
+    42
+   ],
+   [
+    1793923200000,
+    53
+   ],
+   [
+    1794009600000,
+    63
+   ],
+   [
+    1794096000000,
+    74
+   ],
+   [
+    1794182400000,
+    13
+   ],
+   [
+    1794268800000,
+    27
+   ],
+   [
+    1794355200000,
+    40
+   ],
+   [
+    1794441600000,
+    53
+   ],
+   [
+    1794528000000,
+    66
+   ],
+   [
+    1794614400000,
+    80
+   ],
+   [
+    1794700800000,
+    93
+   ],
+   [
+    1794787200000,
+    9
+   ],
+   [
+    1794873600000,
+    18
+   ],
+   [
+    1794960000000,
+    27
+   ],
+   [
+    1795046400000,
+    37
+   ],
+   [
+    1795132800000,
+    46
+   ],
+   [
+    1795219200000,
+    55
+   ],
+   [
+    1795305600000,
+    64
+   ],
+   [
+    1795392000000,
+    10
+   ],
+   [
+    1795478400000,
+    20
+   ],
+   [
+    1795564800000,
+    30
+   ],
+   [
+    1795651200000,
+    39
+   ],
+   [
+    1795737600000,
+    49
+   ],
+   [
+    1795824000000,
+    59
+   ],
+   [
+    1795910400000,
+    69
+   ],
+   [
+    1795996800000,
+    13
+   ],
+   [
+    1796083200000,
+    26
+   ],
+   [
+    1796169600000,
+    39
+   ],
+   [
+    1796256000000,
+    52
+   ],
+   [
+    1796342400000,
+    65
+   ],
+   [
+    1796428800000,
+    78
+   ],
+   [
+    1796515200000,
+    91
+   ]
+  ],
+  "now": {
+   "fiveHour": 12,
+   "sevenDay": 41
+  }
+ },
+ "words": {
+  "mantra": {
+   "text": "Show me the plan first, then write the code.",
+   "n": 298
+  },
+  "runnersUp": [
+   {
+    "text": "Explain it like I’m five.",
+    "n": 134
+   },
+   {
+    "text": "Check that everything works before you answer.",
+    "n": 123
+   },
+   {
+    "text": "Make it shorter.",
+    "n": 85
+   }
+  ],
+  "wordOfYear": {
+   "word": "check",
+   "n": 560
+  },
+  "topWords": [
+   [
+    "check",
+    560
+   ],
+   [
+    "screen",
+    401
+   ],
+   [
+    "button",
+    336
+   ],
+   [
+    "fix",
+    275
+   ],
+   [
+    "shorter",
+    251
+   ],
+   [
+    "test",
+    185
+   ],
+   [
+    "faster",
+    169
+   ],
+   [
+    "layout",
+    137
+   ],
+   [
+    "version",
+    121
+   ],
+   [
+    "option",
+    98
+   ],
+   [
+    "idea",
+    89
+   ],
+   [
+    "card",
+    72
+   ]
+  ],
+  "polite": 100,
+  "sorry": 9,
+  "prompts": 8361,
+  "questions": 1505,
+  "images": 321,
+  "longestPrompt": 4812
+ },
+ "commits": {
+  "claude": 931,
+  "total": 1202,
+  "added": 197372,
+  "removed": 66101,
+  "repos": 6,
+  "top": [
+   {
+    "repo": "tidepool",
+    "commits": 412
+   },
+   {
+    "repo": "supper-club",
+    "commits": 288
+   },
+   {
+    "repo": "tiny-dungeon",
+    "commits": 97
+   },
+   {
+    "repo": "dotfiles",
+    "commits": 61
+   },
+   {
+    "repo": "plant-bot",
+    "commits": 44
+   }
+  ]
+ },
+ "artifacts": {
+  "count": 18,
+  "titles": [
+   "Moving plan",
+   "Mortgage calculator",
+   "Menu for the week",
+   "Investor pitch",
+   "Travel map",
+   "Habit tracker",
+   "Git cheat sheet",
+   "Vacation budget",
+   "Reading list",
+   "Workout schedule",
+   "Résumé",
+   "Expenses dashboard",
+   "Podcast cover",
+   "Quiz for friends",
+   "Plan comparison",
+   "Apartment floor plan",
+   "Supper Club landing page",
+   "Thesis progress report"
+  ],
+  "kinds": {
+   "doc": 4,
+   "page": 7,
+   "slides": 2,
+   "data": 3,
+   "design": 2
+  }
+ },
+ "skills": {
+  "top": [
+   {
+    "name": "review",
+    "n": 48
+   },
+   {
+    "name": "write-tests",
+    "n": 31
+   },
+   {
+    "name": "deploy",
+    "n": 22
+   },
+   {
+    "name": "translate",
+    "n": 9
+   }
+  ],
+  "count": 4
+ },
+ "models": [
+  {
+   "model": "claude-opus-5-5",
+   "output": 8594688,
+   "total": 2824960858,
+   "share": 0.4946981627296588
+  },
+  {
+   "model": "claude-opus-4-7",
+   "output": 7318800,
+   "total": 2405593260,
+   "share": 0.421259842519685
+  },
+  {
+   "model": "claude-sonnet-5-5",
+   "output": 813200,
+   "total": 267288140,
+   "share": 0.046806649168853895
+  },
+  {
+   "model": "claude-haiku-5-5",
+   "output": 646912,
+   "total": 212631462,
+   "share": 0.037235345581802276
+  }
+ ],
+ "claudeAi": {
+  "conversations": 284,
+  "messages": 1903,
+  "files": 96,
+  "images": 61,
+  "allTime": 694,
+  "firstEver": {
+   "name": "Help with a letter to my landlord",
+   "created": "2024-03-02T10:00:00.000Z"
+  }
+ },
+ "claudeCode": {
+  "prompts": 8361,
+  "sessions": 479,
+  "startups": 1240,
+  "firstStart": "2025-03-14T18:20:00.000Z",
+  "terminal": "Terminal"
+ },
+ "twin": {
+  "city": "Mexico City",
+  "country": "Mexico",
+  "lat": 19.4,
+  "lon": -99.1,
+  "utcOffsetH": -6,
+  "yourPeak": 22,
+  "twinPeak": 16,
+  "sign": "Pisces",
+  "joined": "2024-03",
+  "accountYears": 2
+ },
+ "persona": {
+  "peakHour": 22,
+  "peakTime": "22:12",
+  "usually": "In the evening",
+  "nightShare": 0.28049365892937334
+ }
+}

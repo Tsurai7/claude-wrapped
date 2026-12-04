@@ -6,6 +6,7 @@ import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { join, extname, normalize, dirname, basename, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { say } from '../collector/lib/i18n.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = Number(process.env.PORT || 5174);
@@ -35,4 +36,4 @@ http.createServer(async (req, res) => {
     res.writeHead(404);
     res.end('not found');
   }
-}).listen(PORT, HOST, () => console.log(`Claude Wrapped → http://${HOST === '0.0.0.0' ? '<ip-этого-компьютера>' : HOST}:${PORT}/app/`));
+}).listen(PORT, HOST, () => console.log(`Claude Wrapped → http://${HOST === '0.0.0.0' ? say('<ip-этого-компьютера>', '<this-computer-ip>') : HOST}:${PORT}/app/`));

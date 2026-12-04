@@ -6,6 +6,8 @@
 //
 //   npm run shots                          your data (data/wrapped.json), else the demo
 //   npm run shots -- --data sample         the demo; also: light, code-only (npm run sample)
+//   npm run shots -- --data sample-en      the English demo; also: light-en, code-only-en (npm run sample -- --lang en)
+//   npm run shots -- --lang en             interface language (?lang=en|ru); default: the language of the data
 //   npm run shots -- --only pack,summary   some stories only
 //   npm run shots -- --size 375x667        another phone (default 390x844, iPhone 14)
 //   npm run shots -- --fast                shorter waits (layout check, not final frames)
@@ -16,11 +18,13 @@ import { mkdtemp, mkdir, writeFile, rm, readdir, access } from 'node:fs/promises
 import { join, dirname } from 'node:path';
 import { tmpdir, platform } from 'node:os';
 import { fileURLToPath } from 'node:url';
+import { say } from '../collector/lib/i18n.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const argv = process.argv.slice(2);
 const opt = (k, d) => (argv.includes(`--${k}`) ? argv[argv.indexOf(`--${k}`) + 1] : d);
 const DATA = opt('data', null);
+const LANG = opt('lang', null);
 const ONLY = opt('only', '').split(',').filter(Boolean);
 const [W, H] = opt('size', '390x844').split('x').map(Number);
 const FAST = argv.includes('--fast');
@@ -28,7 +32,7 @@ const OUT = join(ROOT, opt('out', '.shots'));
 const PORT = 5200 + Math.floor(Math.random() * 600);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-if (typeof WebSocket === 'undefined') { console.error('Нужен Node 22 или новее (встроенный WebSocket).'); process.exit(1); }
+if (typeof WebSocket === 'undefined') { console.error(say('Нужен Node 22 или новее (встроенный WebSocket).', 'Node 22 or newer is needed (built-in WebSocket).')); process.exit(1); }
 
 async function findChrome() {
   const c = [process.env.CHROME_PATH];
@@ -73,8 +77,15 @@ function cdp(wsUrl) {
 }
 
 // Layout audit of the visible story (from the accessibility pass): text under 12 px,
-// faint text, text outside the screen, under the top bar or under "Дальше".
+// faint text, text outside the screen, under the top bar or under the "Next" button.
+const MSG = {
+  small: say('мелкий текст ', 'small text '), faint: say('бледный текст a=', 'faint text a='), bar: say('под верхней панелью', 'under the top bar'),
+  next: say('под кнопкой «Дальше»', 'under the “Next” button'), vert: say('за краем по вертикали', 'off screen vertically'),
+  horiz: say('за краем по горизонтали', 'off screen horizontally'), open: say(' «', ' “'), close: say('»', '”'),
+};
 const AUDIT = `(() => {
+  const MSG = ${JSON.stringify(MSG)};
+  const quoted = (t) => MSG.open + t + MSG.close;
   const app = document.querySelector('.app');
   const story = [...document.querySelectorAll('.story')].at(-1);
   if (!story) return ['no story'];
@@ -98,19 +109,19 @@ const AUDIT = `(() => {
     const a = (m[3] ?? 1) * alphaOf(el);
     const txt = el.textContent.trim().slice(0, 30);
     if (a < 0.05) continue;
-    if (fs < 11.5) issues.push('мелкий текст ' + fs.toFixed(1) + 'px «' + txt + '»');
-    if (a < 0.6) issues.push('бледный текст a=' + a.toFixed(2) + ' «' + txt + '»');
-    if (r.top < barBottom && r.bottom > sr.top + 4) issues.push('под верхней панелью «' + txt + '»');
-    if (nr && r.left < nr.right && r.right > nr.left && r.top < nr.bottom && r.bottom > nr.top - 12) issues.push('под кнопкой «Дальше» «' + txt + '»');
-    if (r.top < sr.top - 1 || r.bottom > sr.bottom + 1) issues.push('за краем по вертикали «' + txt + '»');
-    if (r.left < sr.left - 1 || r.right > sr.right + 1) issues.push('за краем по горизонтали «' + txt + '»');
+    if (fs < 11.5) issues.push(MSG.small + fs.toFixed(1) + 'px' + quoted(txt));
+    if (a < 0.6) issues.push(MSG.faint + a.toFixed(2) + quoted(txt));
+    if (r.top < barBottom && r.bottom > sr.top + 4) issues.push(MSG.bar + quoted(txt));
+    if (nr && r.left < nr.right && r.right > nr.left && r.top < nr.bottom && r.bottom > nr.top - 12) issues.push(MSG.next + quoted(txt));
+    if (r.top < sr.top - 1 || r.bottom > sr.bottom + 1) issues.push(MSG.vert + quoted(txt));
+    if (r.left < sr.left - 1 || r.right > sr.right + 1) issues.push(MSG.horiz + quoted(txt));
   }
   return [...new Set(issues)];
 })()`;
 
 // ---- run --------------------------------------------------------------------------
 const chromePath = await findChrome();
-if (!chromePath) { console.error('Chrome не найден. Укажи путь: CHROME_PATH=/path/to/chrome npm run shots'); process.exit(1); }
+if (!chromePath) { console.error(say('Chrome не найден. Укажи путь: CHROME_PATH=/path/to/chrome npm run shots', 'Chrome was not found. Set the path: CHROME_PATH=/path/to/chrome npm run shots')); process.exit(1); }
 
 const server = spawn(process.execPath, [join(ROOT, 'scripts/serve.mjs')], { env: { ...process.env, PORT: String(PORT), HOST: '127.0.0.1' }, stdio: 'ignore' });
 const profile = await mkdtemp(join(tmpdir(), 'wrapped-chrome-'));
@@ -126,7 +137,7 @@ for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(sig, async () => {
 try {
   const wsUrl = await new Promise((res, rej) => {
     let buf = '';
-    const t = setTimeout(() => rej(new Error('Chrome не ответил за 20 с')), 20000);
+    const t = setTimeout(() => rej(new Error(say('Chrome не ответил за 20 с', 'Chrome did not answer in 20 s'))), 20000);
     chrome.stderr.on('data', (d) => {
       buf += d;
       const m = buf.match(/DevTools listening on (ws:\/\/\S+)/);
@@ -155,15 +166,17 @@ try {
   await send('Emulation.setTouchEmulationEnabled', { enabled: true });
 
   const eval_ = async (expression) => (await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true })).result.value;
-  const query = DATA ? (DATA === 'sample' ? '?sample' : `?data=${DATA}`) : '';
+  // ?data=sample, not ?sample: ?sample picks the demo by language, this run must not depend on the browser's
+  const params = [DATA && `data=${DATA}`, LANG && `lang=${LANG}`].filter(Boolean);
+  const query = params.length ? `?${params.join('&')}` : '';
   await send('Page.navigate', { url: `http://127.0.0.1:${PORT}/app/${query}` });
   for (let i = 0; i < 100; i++) {
     if (await eval_(`!!window.wrapped || !!document.querySelector('.fatal')`).catch(() => false)) break;
     await sleep(200);
   }
   const fatal = await eval_(`document.querySelector('.fatal')?.textContent || ''`);
-  if (fatal) throw new Error(`приложение не запустилось: ${fatal}`);
-  const info = await eval_(`({ sample: !!document.querySelector('.sample-badge'), stories: wrapped.stories.map((s) => ({ id: s.id, duration: s.duration || 6000, autoNext: !!s.autoNext })) })`);
+  if (fatal) throw new Error(say(`приложение не запустилось: ${fatal}`, `the app did not start: ${fatal}`));
+  const info = await eval_(`({ sample: !!document.querySelector('.sample-badge'), lang: document.documentElement.lang, stories: wrapped.stories.map((s) => ({ id: s.id, duration: s.duration || 6000, autoNext: !!s.autoNext })) })`);
   const stories = info.stories.filter((st) => !ONLY.length || ONLY.includes(st.id));
 
   await rm(OUT, { recursive: true, force: true });
@@ -187,11 +200,13 @@ try {
     if (i === stories.length - 1) break;
   }
 
-  const html = `<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><title>Claude Wrapped: экраны</title>
+  // the gallery is in the language of the screens
+  const en = info.lang === 'en';
+  const html = `<!DOCTYPE html><html lang="${en ? 'en' : 'ru'}"><head><meta charset="utf-8"><title>Claude Wrapped: ${en ? 'screens' : 'экраны'}</title>
 <style>body{margin:0;padding:24px;background:#1b1b1b;color:#eee;font:14px system-ui,sans-serif}h1{font-size:18px;font-weight:600}
 .g{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:20px}figure{margin:0}img{width:100%;border-radius:10px;display:block}
 figcaption{margin-top:6px;color:#aaa}.w{color:#ffb36b;font-size:12px;margin-top:4px}</style></head><body>
-<h1>${stories.length} экранов, ${W}×${H}${info.sample ? ', демо-данные' : ''}</h1><div class="g">
+<h1>${stories.length} ${en ? 'screens' : 'экранов'}, ${W}×${H}${info.sample ? (en ? ', demo data' : ', демо-данные') : ''}</h1><div class="g">
 ${report.map((r) => `<figure><a href="${r.file}"><img src="${r.file}" loading="lazy" alt=""></a><figcaption>${r.n} · #${r.id}</figcaption>${r.issues.map((x) => `<div class="w">⚠ ${x.replace(/</g, '&lt;')}</div>`).join('')}</figure>`).join('\n')}
 </div></body></html>`;
   await writeFile(join(OUT, 'index.html'), html);
@@ -199,10 +214,10 @@ ${report.map((r) => `<figure><a href="${r.file}"><img src="${r.file}" loading="l
   await writeFile(join(OUT, 'report.json'), JSON.stringify({ size: `${W}x${H}`, data: DATA || 'own', errors: uniqueErrors, stories: report }, null, 1));
 
   const flagged = report.filter((r) => r.issues.length);
-  console.log(`\n${report.length} экранов за ${Math.round((Date.now() - t0) / 1000)} с → ${join(OUT, 'index.html')}`);
+  console.log(say(`\n${report.length} экранов за ${Math.round((Date.now() - t0) / 1000)} с → ${join(OUT, 'index.html')}`, `\n${report.length} screens in ${Math.round((Date.now() - t0) / 1000)} s → ${join(OUT, 'index.html')}`));
   for (const r of flagged) console.log(`⚠ #${r.id}: ${r.issues.join('; ')}`);
-  if (uniqueErrors.length) console.log(`✗ ошибки в консоли (${uniqueErrors.length}):\n  ${uniqueErrors.join('\n  ')}`);
-  else console.log('✓ ошибок в консоли нет');
+  if (uniqueErrors.length) console.log(`${say('✗ ошибки в консоли', '✗ console errors')} (${uniqueErrors.length}):\n  ${uniqueErrors.join('\n  ')}`);
+  else console.log(say('✓ ошибок в консоли нет', '✓ no console errors'));
   await cleanup();
   process.exit(uniqueErrors.length ? 1 : 0);
 } catch (e) {

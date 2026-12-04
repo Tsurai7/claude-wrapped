@@ -1,0 +1,120 @@
+/* Tokens, phone frame, typography. Sizes use container-query units (cqw = 1% of the
+   phone's width), so the whole layout scales like the native screen. */
+:root {
+  --bg: #1b1b1b;
+  --fg: #ffffff;
+  --muted: rgba(255, 255, 255, 0.62);
+  --lime: #d4f25e;
+  --lilac: #9a8cff;
+  --violet: #7a63ff;
+  --coral: #ff6b5c;
+  --cyan: #9ff2ed;
+  --gold: #f6c453;
+  --mint: #8fe8c8;
+  --ember: #ffb36b;
+  --font-display: 'Travels', 'Unbounded', 'Arial Black', sans-serif;
+  --font-body: 'Evolventa', 'Onest', system-ui, -apple-system, sans-serif;
+  --font-cond: 'Bitcrusher', 'Oswald', 'Arial Narrow', sans-serif;
+  --ease-out: cubic-bezier(.22, 1, .36, 1);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; background: var(--bg); overflow: hidden; overscroll-behavior: none; }
+body {
+  font-family: var(--font-body);
+  color: var(--fg);
+  -webkit-font-smoothing: antialiased;
+  display: grid;
+  place-items: center;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+img { display: block; max-width: 100%; }
+/* Swipes must never pick up an image or select text (desktop drag, iOS long-press). */
+img, svg, a { -webkit-user-drag: none; user-drag: none; -webkit-touch-callout: none; }
+:focus-visible { outline: 2px solid var(--lime); outline-offset: 3px; }
+
+.app {
+  position: relative;
+  z-index: 1;
+  /* On a phone the app fills the screen. Short screens (iPhone SE, 9:16) keep the full
+     width instead of shrinking the whole layout; only wider-than-9:16 ones get bars. */
+  width: min(100vw, calc(100dvh * 9 / 16));
+  height: min(100dvh, calc(100vw * 19.5 / 9));
+  background: var(--bg);
+  overflow: hidden;
+  container-type: size;
+  isolation: isolate;
+}
+@media (min-aspect-ratio: 3/4) {
+  .app {
+    height: min(100dvh - 32px, 900px);
+    width: calc(min(100dvh - 32px, 900px) * 9 / 19.5);
+  }
+}
+
+.bg-canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; display: block; }
+.stage { position: absolute; inset: 0; z-index: 1; overflow: hidden; }
+.story {
+  position: absolute; inset: 0;
+  will-change: transform, opacity;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  text-align: center;
+  padding: 0 7cqw;
+}
+
+/* ---- type ----------------------------------------------------------------- */
+.display {
+  font-family: var(--font-display); font-feature-settings: 'ss01';
+  font-weight: 700;
+  font-size: 6.3cqw;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.display.xl { font-size: 7.4cqw; }
+.sub {
+  font-family: var(--font-body);
+  font-size: 4.1cqw;
+  line-height: 1.4;
+  margin-top: 3cqw;
+  text-wrap: balance;
+}
+/* Text over the shader: a soft halo in the background colour separates letters from
+   bright shapes behind them and is invisible on the plain background. */
+.story :is(.display, .sub, .label, .hero-num, .footnote, .word-of-year, .mantra-text) {
+  text-shadow: 0 0 2.4cqw rgba(27, 27, 27, .85), 0 0 .6cqw rgba(27, 27, 27, .7);
+}
+.sub b { font-weight: 700; }
+.hero-num {
+  font-family: var(--font-display); font-feature-settings: 'ss01';
+  white-space: nowrap; /* digits in cells would otherwise wrap between cells */
+  font-weight: 900;
+  font-size: 26cqw;
+  line-height: 0.95;
+  letter-spacing: -0.04em;
+}
+.label { font-family: var(--font-display); font-feature-settings: 'ss01'; font-weight: 600; font-size: 4.4cqw; letter-spacing: -0.01em; }
+.c-lime { color: var(--lime); } .c-lilac { color: var(--lilac); } .c-coral { color: var(--coral); }
+.c-cyan { color: var(--cyan); } .c-gold { color: var(--gold); } .c-mint { color: var(--mint); } .c-ember { color: var(--ember); }
+.dim { opacity: .88; }
+/* words of a revealed line animate one by one */
+.w { display: inline-block; will-change: transform, opacity, filter; }
+/* Travels: ss01 = plain Cyrillic г/д. No tnum: its tabular zero is slashed (counters use digit cells, see anim.js) */
+.app :is(.hero-num, .ticker, .tnum) { font-feature-settings: 'ss01'; }
+.digits .dg { display: inline-block; width: .92em; text-align: center; }
+
+.pill-btn {
+  background: #fff; color: #111; font-weight: 700; font-size: 3.6cqw;
+  padding: 3cqw 6.4cqw; border-radius: 99px;
+  transition: transform .25s var(--ease-out);
+}
+.pill-btn:active { transform: scale(.95); }
+.pill-btn.lime { background: var(--lime); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}

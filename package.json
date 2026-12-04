@@ -1,0 +1,24 @@
+{
+  "name": "claude-wrapped-2026",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Your year with Claude, told like a music-app year-in-review. A local, mobile-first web app.",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "npm run collect && npm run serve",
+    "collect": "node collector/index.mjs",
+    "collect:fast": "node collector/index.mjs --no-git",
+    "collect:fresh": "node collector/index.mjs --fresh",
+    "claude-ai": "node scripts/claude-ai-snippet.mjs",
+    "check": "node scripts/check-data.mjs",
+    "serve": "node scripts/serve.mjs",
+    "shots": "node scripts/shots.mjs",
+    "images": "node scripts/project-slugs.mjs",
+    "fonts": "node scripts/copy-fonts.mjs",
+    "sample": "node scripts/make-sample.mjs",
+    "assets": "node scripts/fetch-assets.mjs"
+  }
+}

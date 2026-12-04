@@ -1,0 +1,72 @@
+#!/usr/bin/env node
+// npm run collect — gathers every local source, merges the browser export of
+// claude.ai (data/raw/claude-web.json, see collector/browser/), and writes
+// data/wrapped.json for the app. Personal data stays in data/ (git-ignored).
+import { join } from 'node:path';
+import { readdir, stat, copyFile, mkdir } from 'node:fs/promises';
+import { collectTranscripts } from './sources/claude-code-transcripts.mjs';
+import { collectHistory } from './sources/claude-code-history.mjs';
+import { collectLocalConfig } from './sources/local-config.mjs';
+import { collectGit } from './sources/git.mjs';
+import { buildWrapped } from './build/wrapped.mjs';
+import { DATA, RAW, HOME, YEAR, readJSON, writeJSON, exists, log } from './lib/util.mjs';
+
+const args = new Set(process.argv.slice(2));
+const t0 = Date.now();
+
+const step = async (label, fn) => {
+  const t = Date.now();
+  try {
+    const v = await fn();
+    log(`${label} ✓ ${((Date.now() - t) / 1000).toFixed(1)}s`);
+    return v;
+  } catch (e) {
+    log(`${label} ✗ ${e.message}`);
+    return null;
+  }
+};
+
+const [history, transcripts, config, git] = await Promise.all([
+  step('Claude Code history', collectHistory),
+  step('Claude Code transcripts', () => collectTranscripts({ fresh: args.has('--fresh') })),
+  step('local config', collectLocalConfig),
+  args.has('--no-git') ? null : step('git', collectGit),
+]);
+// claude.ai export: data/raw/claude-web.json, or the newest claude-web*.json that the
+// console snippet (npm run claude-ai) saved to ~/Downloads, moved into data/raw.
+async function adoptDownload() {
+  const target = join(RAW, 'claude-web.json');
+  const dir = join(HOME, 'Downloads');
+  const files = (await readdir(dir).catch(() => [])).filter((f) => /^claude-web.*\.json$/.test(f));
+  let best = null;
+  for (const f of files) {
+    const s = await stat(join(dir, f));
+    if (!best || s.mtimeMs > best.mtimeMs) best = { f, mtimeMs: s.mtimeMs };
+  }
+  const current = (await exists(target)) ? (await stat(target)).mtimeMs : 0;
+  if (best && best.mtimeMs > current) {
+    await mkdir(RAW, { recursive: true });
+    await copyFile(join(dir, best.f), target);
+    log(`claude.ai export: взят ~/Downloads/${best.f}`);
+  }
+}
+await adoptDownload();
+const web = await readJSON(join(RAW, 'claude-web.json'));
+const artifacts = await readJSON(join(RAW, 'artifacts.json'));
+log(web ? `claude.ai export ✓ (${web.year?.conversations} conversations)` : 'claude.ai export — нет (npm run claude-ai, см. README)');
+log(artifacts ? `artifacts ✓ (${artifacts.artifacts.length})` : 'artifacts list — нет (необязательно, см. skills/claude-wrapped)');
+if (!history?.prompts && !web) log('⚠ Нет ни истории Claude Code, ни выгрузки claude.ai: итоги будут пустыми.');
+
+const wrapped = buildWrapped({
+  history: history || { sessions: [], prompts: 0, phrases: [], topWords: [], minuteOfDay: Array(1440).fill(0) },
+  transcripts: transcripts || [],
+  config,
+  git,
+  web,
+  artifacts,
+  timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+  utcOffsetH: -new Date().getTimezoneOffset() / 60,
+});
+
+await writeJSON(join(DATA, 'wrapped.json'), wrapped);
+log(`data/wrapped.json written in ${((Date.now() - t0) / 1000).toFixed(1)}s`);

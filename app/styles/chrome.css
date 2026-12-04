@@ -1,0 +1,82 @@
+/* Story chrome: top bar, progress, Next, call to action. */
+.topbar {
+  position: absolute; z-index: 5; top: 3.2cqw; left: 3.6cqw; right: 3.6cqw;
+  height: 10cqw;
+  display: grid; grid-template-columns: 10cqw 1fr 10cqw; align-items: center;
+  pointer-events: none;
+  transition: opacity .4s;
+}
+.topbar > * { pointer-events: auto; }
+.icon-btn {
+  width: 9.4cqw; height: 9.4cqw; border-radius: 50%;
+  display: grid; place-items: center;
+  background: rgba(30, 30, 30, .42);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+}
+.icon-btn svg { width: 5.4cqw; height: 5.4cqw; }
+.icon-btn.mute { justify-self: end; background: transparent; backdrop-filter: none; }
+.icon-btn.mute svg { width: 6.4cqw; height: 6.4cqw; }
+
+.bar-center { justify-self: center; position: relative; height: 9cqw; display: grid; place-items: center; min-width: 0; max-width: 62cqw; }
+.bar-logo { color: #fff; display: grid; place-items: center; transition: opacity .35s, transform .35s var(--ease-out); }
+.bar-logo .spark { width: 7cqw; height: 7cqw; }
+.track-pill {
+  position: absolute; display: flex; align-items: center; gap: 2cqw;
+  height: 8.4cqw; padding: 0 3.6cqw; border-radius: 99px;
+  background: rgba(30, 30, 30, .55);
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  font-size: 3.1cqw; font-weight: 600; white-space: nowrap;
+  max-width: 62cqw; opacity: 0; transform: scale(.9);
+  transition: opacity .35s, transform .35s var(--ease-out);
+}
+.bar-center.has-track .bar-logo { opacity: 0; transform: scale(.7); }
+.bar-center.has-track .track-pill { opacity: 1; transform: none; }
+.track-viewport { overflow: hidden; min-width: 0; mask-image: linear-gradient(90deg, transparent, #000 6%, #000 88%, transparent); }
+.track-text { display: inline-block; }
+.track-text.marquee { animation: marquee 11s linear infinite; padding-right: 6cqw; }
+@keyframes marquee { 0%, 15% { transform: translateX(0); } 85%, 100% { transform: translateX(calc(-100% + 46cqw)); } }
+
+.eq { display: inline-flex; align-items: flex-end; gap: .5cqw; height: 3cqw; }
+.eq i { width: .7cqw; background: currentColor; border-radius: 1px; animation: eq 0.9s ease-in-out infinite alternate; }
+@keyframes eq { 0% { height: 25%; } 50% { height: 100%; } 100% { height: 45%; } }
+
+.progress {
+  position: absolute; z-index: 5; left: 4.4cqw; right: 4.4cqw; bottom: 3.4cqw;
+  height: .8cqw; border-radius: 1cqw; background: rgba(255, 255, 255, .22); overflow: hidden;
+  transition: opacity .3s;
+}
+.progress-fill { height: 100%; background: #fff; border-radius: inherit; transform-origin: left; transform: scaleX(0); }
+
+.next {
+  position: absolute; z-index: 6; left: 4.4cqw; bottom: 7.6cqw;
+  display: flex; flex-direction: column; align-items: center; gap: 1.2cqw;
+  opacity: 0; pointer-events: none; transform: translateY(8px);
+  transition: opacity .45s, transform .45s var(--ease-out);
+}
+.next.show { opacity: 1; pointer-events: auto; transform: none; }
+.next-label { font-size: 3.1cqw; font-weight: 600; opacity: .85; }
+.next-circle {
+  width: 10.4cqw; height: 10.4cqw; border-radius: 50%;
+  display: grid; place-items: center;
+  background: rgba(40, 40, 40, .55);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+}
+.next.show .next-circle { animation: bob 1.6s ease-in-out infinite; }
+.next-circle svg { width: 5.6cqw; height: 5.6cqw; }
+@keyframes bob { 50% { transform: translateY(3px); } }
+
+.cta { position: absolute; z-index: 6; left: 0; right: 0; bottom: 8.4cqw; display: flex; justify-content: center; pointer-events: none; }
+.cta > * { pointer-events: auto; }
+
+/* Stories can hide chrome (home screen) or keep only the bar. */
+.app[data-chrome="none"] .topbar,
+.app[data-chrome="none"] .progress { opacity: 0; pointer-events: none; }
+.app[data-chrome="none"] .topbar > * { pointer-events: none; }
+
+/* shown when the app runs on data/wrapped.sample.json */
+.sample-badge {
+  position: absolute; z-index: 7; top: 14.4cqw; left: 50%; transform: translateX(-50%);
+  font-size: 2.9cqw; letter-spacing: .1em; text-transform: uppercase; font-weight: 700;
+  padding: .8cqw 2.4cqw; border-radius: 99px; background: rgba(255, 255, 255, .12); color: rgba(255, 255, 255, .7);
+  pointer-events: none;
+}

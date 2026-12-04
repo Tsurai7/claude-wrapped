@@ -1,0 +1,15 @@
+# Personal data never goes into git. Only data/wrapped.sample.json is committed.
+data/raw/
+data/wrapped.json
+# test profiles from npm run sample -- --profile …
+data/wrapped.*.json
+!data/wrapped.sample.json
+wrapped.config.json
+node_modules/
+.DS_Store
+*.log
+.shots/
+.shots-*/
+.tmp/
+app/assets/fonts/local/
+app/assets/img/generated/

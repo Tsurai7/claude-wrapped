@@ -1,0 +1,162 @@
+// Claude Code transcripts: ~/.claude/projects/<cwd-slug>/<session>.jsonl
+// (+ <session>/subagents/agent-*.jsonl). Several GB, so every file is streamed,
+// heavy lines are skipped without parsing, and per-file results are cached by
+// size+mtime in data/raw/.cache so re-runs only read what changed.
+import { readdir, stat } from 'node:fs/promises';
+import { join, basename, extname } from 'node:path';
+import { lines, tryParse } from '../lib/jsonl.mjs';
+import { HOME, RAW, YEAR, bump, readJSON, writeJSON, log } from '../lib/util.mjs';
+
+const PROJECTS = join(HOME, '.claude', 'projects');
+const CACHE = join(RAW, '.cache', 'transcripts.json');
+const CACHE_VERSION = 3;
+
+// Line prefixes we never need: request blobs/shapes and file-history snapshots
+// make up most of the bytes.
+const SKIP_PREFIXES = ['{"type":"api-request', '{"type":"file-history', '{"type":"queue-operation'];
+const HEAVY = 200_000; // a user line this big is a tool result carrying images
+const EDIT_TOOLS = new Set(['Edit', 'Write', 'MultiEdit', 'NotebookEdit']);
+
+async function listTranscripts() {
+  const out = [];
+  async function walk(dir, depth) {
+    for (const e of await readdir(dir, { withFileTypes: true }).catch(() => [])) {
+      const p = join(dir, e.name);
+      if (e.isDirectory() && depth < 4) await walk(p, depth + 1);
+      else if (e.isFile() && e.name.endsWith('.jsonl')) out.push(p);
+    }
+  }
+  await walk(PROJECTS, 0);
+  return out;
+}
+
+/** First word of each command in a shell line: "cd x && npm run dev | tee" → ["npm", "tee"]. */
+function shellWords(cmd = '') {
+  return cmd
+    .split(/&&|\|\||;|\|/)
+    .map((s) => s.trim().replace(/^(\w+=\S+\s+)+/, '').split(/\s+/)[0])
+    .filter((w) => w && w !== 'cd' && /^[\w./-]+$/.test(w))
+    .map((w) => basename(w));
+}
+
+function extOf(path = '') {
+  const e = extname(path).slice(1).toLowerCase();
+  return e || basename(path).toLowerCase();
+}
+
+async function parseFile(path) {
+  const r = {
+    session: basename(path, '.jsonl'),
+    sub: path.includes('/subagents/'),
+    cwd: null, title: null, start: null, end: null,
+    minutes: new Set(), // epoch minutes with activity (cheap to union later)
+    prompts: 0, interrupts: 0, images: 0, assistantMsgs: 0, outChars: 0, compactions: 0,
+    tokens: {}, tools: {}, bash: {}, exts: {}, files: new Set(), skills: {}, agents: {}, mcp: {},
+    webSearches: 0, cost: 0, linesAdded: 0, linesRemoved: 0, models: {},
+  };
+  const seen = new Set();
+  const touch = (ts) => {
+    const ms = Date.parse(ts);
+    if (!ms || new Date(ms).getFullYear() !== YEAR) return false;
+    if (!r.start || ms < r.start) r.start = ms;
+    if (!r.end || ms > r.end) r.end = ms;
+    r.minutes.add(Math.floor(ms / 60000));
+    return true;
+  };
+
+  for await (const line of lines(path)) {
+    if (SKIP_PREFIXES.some((p) => line.startsWith(p))) continue;
+    if (line.length > HEAVY) {
+      const ts = line.slice(-3000).match(/"timestamp":"([^"]+)"/) || line.slice(0, 3000).match(/"timestamp":"([^"]+)"/);
+      if (ts) touch(ts[1]);
+      continue;
+    }
+    const d = tryParse(line);
+    if (!d) continue;
+
+    switch (d.type) {
+      case 'ai-title': r.title = d.aiTitle || r.title; break;
+      case 'summary': r.title = r.title || d.summary; break;
+      case 'cost-state':
+        r.cost = d.totalCostUSD || 0;
+        r.linesAdded = d.totalLinesAdded || 0;
+        r.linesRemoved = d.totalLinesRemoved || 0;
+        break;
+      case 'system': if (d.subtype === 'compact_boundary') r.compactions++; touch(d.timestamp); break;
+      case 'user': {
+        if (!touch(d.timestamp)) break;
+        r.cwd = r.cwd || d.cwd;
+        const c = d.message?.content;
+        const blocks = typeof c === 'string' ? [{ type: 'text', text: c }] : Array.isArray(c) ? c : [];
+        if (blocks.some((b) => b.type === 'tool_result') || d.isMeta) break;
+        const text = blocks.filter((b) => b.type === 'text').map((b) => b.text).join('\n');
+        if (text.includes('[Request interrupted by user')) { r.interrupts++; break; }
+        if (/^\s*<(local-command|command-name|command-message|bash-|task-notification|system-reminder)/.test(text)) break;
+        r.images += blocks.filter((b) => b.type === 'image').length;
+        r.prompts++;
+        break;
+      }
+      case 'assistant': {
+        if (!touch(d.timestamp)) break;
+        const m = d.message || {};
+        const id = m.id || d.requestId || d.uuid;
+        const model = m.model;
+        if (!model || model === '<synthetic>') break;
+        if (!seen.has(id)) {
+          seen.add(id);
+          r.assistantMsgs++;
+          bump(r.models, model);
+          const u = m.usage || {};
+          const t = (r.tokens[model] ||= { in: 0, out: 0, cacheRead: 0, cacheWrite: 0, thinking: 0 });
+          t.in += u.input_tokens || 0;
+          t.out += u.output_tokens || 0;
+          t.cacheRead += u.cache_read_input_tokens || 0;
+          t.cacheWrite += u.cache_creation_input_tokens || 0;
+          t.thinking += u.output_tokens_details?.thinking_tokens || 0;
+          r.webSearches += u.server_tool_use?.web_search_requests || 0;
+        }
+        for (const b of m.content || []) {
+          if (b.type === 'text') r.outChars += (b.text || '').length;
+          if (b.type !== 'tool_use') continue;
+          const name = b.name || '?';
+          const input = b.input || {};
+          if (name.startsWith('mcp__')) {
+            bump(r.mcp, name.split('__')[1]);
+            bump(r.tools, 'MCP');
+          } else bump(r.tools, name);
+          if (name === 'Bash') for (const w of shellWords(input.command)) bump(r.bash, w);
+          if (EDIT_TOOLS.has(name) && (input.file_path || input.notebook_path)) {
+            const p = input.file_path || input.notebook_path;
+            r.files.add(p);
+            bump(r.exts, extOf(p));
+          }
+          if (name === 'Skill') bump(r.skills, input.skill || input.command);
+          if (name === 'Agent' || name === 'Task') bump(r.agents, input.subagent_type || 'general-purpose');
+        }
+        break;
+      }
+    }
+  }
+  return { ...r, minutes: [...r.minutes], files: [...r.files] };
+}
+
+export async function collectTranscripts({ fresh = false } = {}) {
+  const files = await listTranscripts();
+  const cache = (!fresh && (await readJSON(CACHE))) || {};
+  const byFile = cache.version === CACHE_VERSION ? cache.files || {} : {};
+  const next = {};
+  let parsed = 0, bytes = 0;
+  const t0 = Date.now();
+
+  for (const [i, f] of files.entries()) {
+    const s = await stat(f);
+    const key = `${s.size}:${s.mtimeMs}`;
+    if (byFile[f]?.key === key) { next[f] = byFile[f]; continue; }
+    next[f] = { key, data: await parseFile(f) };
+    parsed++; bytes += s.size;
+    if (parsed % 25 === 0) log(`transcripts ${i + 1}/${files.length}, ${(bytes / 2 ** 30).toFixed(2)} GB parsed`);
+  }
+  await writeJSON(CACHE, { version: CACHE_VERSION, files: next }, false);
+  log(`transcripts: ${files.length} files, ${parsed} parsed (${(bytes / 2 ** 30).toFixed(2)} GB) in ${((Date.now() - t0) / 1000).toFixed(1)}s`);
+  return Object.values(next).map((x) => x.data).filter((x) => x.start);
+}

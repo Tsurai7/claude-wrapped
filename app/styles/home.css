@@ -1,0 +1,11 @@
+/* Start screen: a single flat card in the middle of a flat screen. */
+.story-home { padding: 0 6cqw; }
+.home { width: 100%; }
+.banner {
+  width: 100%; padding: 12cqw 6cqw 9cqw; border-radius: 4cqw; cursor: pointer;
+  background: #242424;
+  display: flex; flex-direction: column; align-items: center; text-align: center;
+}
+.home-title { font-family: var(--font-display); font-feature-settings: 'ss01'; font-weight: 800; font-size: 7.4cqw; line-height: 1.08; letter-spacing: -.02em; color: var(--lilac); text-wrap: balance; }
+.home-sub { font-size: 3.8cqw; color: var(--lilac); margin-top: 2.4cqw; opacity: .85; }
+.banner .pill-btn { margin-top: 8cqw; }

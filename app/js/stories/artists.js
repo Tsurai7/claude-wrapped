@@ -28,6 +28,18 @@ function card(p, rank, year) {
   return h('div.card', { dataset: { rank } }, h('div.card-inner', front, back));
 }
 
+// A long name (or a wide font: the open Oswald instead of Bitcrusher) would wrap onto a
+// second line and push the last stat off the card, so it shrinks onto one line instead.
+// A name that already fits keeps the size from the CSS.
+function fitName(el) {
+  el.classList.add('fit');
+  const over = el.scrollWidth / (el.clientWidth || 1);
+  if (over <= 1.001) return el.classList.remove('fit');
+  const k = Math.max(0.45, Math.floor((0.97 / over) * 100) / 100);
+  el.style.setProperty('--fit', String(k));
+  if (el.scrollWidth > el.clientWidth + 1) el.classList.add('fit-cut'); // still too long: end with …
+}
+
 export const artistsIntro = {
   id: 'artists-intro',
   skip: (d) => !d.projects?.top?.length,
@@ -110,6 +122,8 @@ export const pack = {
     x.body.classList.add('flash');
     await wait(350, signal);
     // the cards, hidden behind the pack, settle into the fan as it drops away
+    await document.fonts?.ready; // measure the names in their real font
+    x.cards.forEach((c) => fitName(c.querySelector('.card-name')));
     x.deck.style.opacity = 1;
     x.cards.forEach((c, i) => moveTo(c, { transform: pose(i), opacity: i > 3 ? 0 : 1 },
       { from: { transform: 'translate3d(0, 0, 0) scale(.9)', opacity: i > 3 ? 0 : 1 }, duration: 1000, delay: 150 + i * 50 }, signal));

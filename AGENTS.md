@@ -17,16 +17,17 @@ covers collecting, tuning, verifying and handing over.
 | `npm run collect` | reads every source and writes `data/wrapped.json` (first run: minutes, then seconds) |
 | `npm run check` | what the screens will show, warnings and how to fix them |
 | `npm run serve` | http://127.0.0.1:5174/app/ (`?sample` = demo data, `#pack` = open a story) |
-| `npm run shots` | headless Chrome walk through every story: screenshots in `.shots/`, layout warnings, console errors |
+| `npm run shots` | headless Chrome walk through every story: screenshots in `.shots/`, layout warnings, console errors; `-- --data sample` / `sample-en` for the demos, `-- --lang en` to force the interface language |
 | `npm run images` | file names for optional project pictures |
-| `npm run sample` | regenerates the demo data; `-- --profile light` / `code-only` for test profiles |
+| `npm run sample` | regenerates the Russian demo; `-- --lang en` the English one (`data/wrapped.sample-en.json`); `-- --profile light` / `code-only` for test profiles (with `--lang en`: `light-en`, `code-only-en`) |
 | `npm run fonts` | plugs in the original commercial fonts if the user has them (optional) |
 
 Node ≥ 22. No dependencies and no build step.
 
 ## Rules
 
-- Personal data lives only in `data/` (except `data/wrapped.sample.json`),
+- Personal data lives only in `data/` (except the demos `data/wrapped.sample.json` and
+  `data/wrapped.sample-en.json`),
   `wrapped.config.json` and `app/assets/img/generated/`. All are git-ignored. Never
   commit, upload or paste them outside this machine.
 - The claude.ai extractor is read-only. Don't add requests that change anything on the
@@ -36,8 +37,23 @@ Node ≥ 22. No dependencies and no build step.
 - Every story needs a `skip(data)` for missing data. Check changes with `npm run shots`
   and with the test profiles (`npm run sample -- --profile light`, then
   `npm run shots -- --data light`).
-- Texts on screen are Russian, plain and direct (no metaphors, no dashes), with
-  `plural()` and `g()` from `app/js/core/format.js`. See
-  `skills/claude-wrapped/references/quality.md`.
+- The app has two languages, Russian and English. The language is `lang` in
+  `wrapped.config.json` (or `WRAPPED_LANG`; default: the system language, Russian
+  system → `ru`, otherwise `en`). The collector writes it to `meta.lang` and the app
+  follows it; `?lang=en|ru` overrides the interface. Files without `meta.lang` are Russian.
+- Never put a text straight into a story. Every string has an entry with the same key
+  in **both** dictionaries and is read with `tr('key', params)`:
+  - interface: `app/js/i18n/ru.js` and `app/js/i18n/en.js`;
+  - texts the collector makes from data (session notes, age reasons, dates, city and
+    country names): `collector/lib/i18n.mjs`;
+  - topic names and the English keywords of the topic rules: the `EN` table in
+    `collector/build/genres.mjs`.
+- Texts are plain and direct (no metaphors, no dashes). Russian uses `plural()` and
+  `g()`, English `pluralEn()`, numbers and dates go through `app/js/core/format.js`
+  (ru-RU / en-US). English is written the way an English year-in-review reads, not
+  translated word for word. See `skills/claude-wrapped/references/quality.md`.
+- The Russian version is the reference: `npm run sample` must leave
+  `data/wrapped.sample.json` unchanged, and a change for one language must not move
+  the other. Check both: `npm run shots -- --data sample` and `-- --data sample-en`.
 - Code: small modules, ES modules, comments say why. Structure and the story API:
   `skills/claude-wrapped/references/customize.md`.

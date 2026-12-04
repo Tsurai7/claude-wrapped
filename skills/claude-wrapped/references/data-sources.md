@@ -3,6 +3,8 @@
 All counting happens locally in `collector/`. Raw exports and caches live in
 `data/raw/` (git-ignored), the result is `data/wrapped.json` (git-ignored). The year
 comes from `wrapped.config.json → year` (default 2026); times are in the system time zone.
+The language of the texts in the result comes from `wrapped.config.json → lang`
+(`"ru"` / `"en"`, default: the system language) and is stored as `meta.lang`.
 
 ## Sources
 
@@ -93,8 +95,8 @@ local time, never their own city. The user's city comes from the time zone (tabl
 `collector/build/persona.mjs`) or `wrapped.config.json → city`.
 
 **Phrase of the year**: the most repeated sentence (12–140 characters) in prompts.
-**Word of the year**: the most frequent word, without stop words, paths, links and
-sentences repeated 8+ times (templates).
+**Word of the year**: the most frequent word, without stop words (Russian and English
+function words and filler), paths, links and sentences repeated 8+ times (templates).
 
 **Usage**: number of `/usage`, `/clear`, `/resume`, `/model` commands; weeks in which the
 weekly limit hit 100% (Claude Desktop samples).

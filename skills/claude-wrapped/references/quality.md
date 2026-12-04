@@ -13,8 +13,14 @@ complaint; keep them when you change data, texts or layout.
   screens. The first build went from 38 to 30 screens by removing repeats.
 - A number is not followed by the word already in the label ("Токенов за год /
   38,5 / миллиарда", not "38,5 миллиарда токенов").
+- Two languages, one meaning: every text is in `app/js/i18n/ru.js` and `en.js` under the
+  same key (`customize.md`, "Texts and languages"). English reads like an English
+  year-in-review, not like a translation.
 - Russian plurals through `plural()` and verb gender through `g('работал', 'работала')`
-  from `app/js/core/format.js`. Every new "ты …л" needs `g()`.
+  from `app/js/core/format.js`. Every new "ты …л" needs `g()`. English plurals through
+  `pluralEn()`.
+- Numbers and dates in the language's own format: `64 579` and `24 января` in Russian,
+  `64,579` and `January 24` in English (`num()`, `dayMonth()`, `clock()`).
 - Titles from the user's data are shown as they are; fix them through the data
   (rename, hide), not by editing strings in the app.
 
@@ -58,7 +64,8 @@ complaint; keep them when you change data, texts or layout.
 
 ## How to check
 
-`npm run shots` (390×844), then `npm run shots -- --size 375x667`. Look at every frame:
+`npm run shots` (390×844), then `npm run shots -- --size 375x667`. After a change to the
+app, in both languages: `-- --data sample` and `-- --data sample-en`. Look at every frame:
 - no warnings in the output and no console errors;
 - every headline fully visible, nothing under the top bar or the "Дальше" button;
 - counters show the final value, captions are complete;

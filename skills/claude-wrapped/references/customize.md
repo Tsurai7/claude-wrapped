@@ -8,7 +8,8 @@ packages, no build step: edit a file, reload the page.
 ```
 collector/
   index.mjs                    entry: sources → buildWrapped → data/wrapped.json
-  lib/config.mjs               wrapped.config.json (name, gender, year, gitRoots, hide/rename, city, plan)
+  lib/config.mjs               wrapped.config.json (name, gender, lang, year, gitRoots, hide/rename, city, plan)
+  lib/i18n.mjs                 the collector's own texts in Russian and English
   sources/                     one module per source, each returns raw aggregates
   build/                       pure functions: aggregates → sections of the Wrapped
     activity.mjs  minutes (interval union), streaks, peak hour
@@ -24,7 +25,8 @@ app/
   js/core/player.js            story stack: swipe/wheel/keys, progress, "Дальше", CTA
   js/core/anim.js              reveal / blurIn / stagger / countUp / tween, all abortable
   js/core/music.js             generative track on Web Audio, a mood per story
-  js/core/format.js            Russian numbers, plurals, dates, g() for verb gender
+  js/core/format.js            numbers and dates (ru-RU / en-US), plural() / pluralEn(), g() for verb gender
+  js/i18n/                     interface texts: ru.js, en.js (same keys), tr() in index.js
   js/gl/                       the single WebGL2 canvas: scenes and palettes
   js/ui/                       spark logo, top bar, generative covers, PNG export
   js/stories/                  the stories; index.js sets the order
@@ -57,7 +59,9 @@ caption) in `stories/templates.js`. To add a story: write the object, give it a 
 for missing data, add it to `stories/index.js`, put styles in `styles/cards.css`, add a
 field to `collector/build/wrapped.mjs` if it needs new data, and extend
 `scripts/make-sample.mjs` so the demo has it too. Then `npm run sample` and
-`npm run shots -- --data sample`.
+`npm run shots -- --data sample`. A story's texts go into both dictionaries (see
+"Texts and languages" below), and the English demo is checked the same way:
+`npm run sample -- --lang en`, `npm run shots -- --data sample-en`.
 
 Animations take an `AbortSignal`; abandoned ones reject with `Aborted`, which `main.js`
 swallows globally. Never leave a promise that can throw anything else unhandled: an
@@ -91,9 +95,46 @@ rain drops for a car site), shallow depth of field, film grain. No text, letters
 logos, UI or faces looking at the camera. Same light and treatment for all five so they
 read as a set. Read each project's README before writing its prompt.
 
-## Texts and data
+## Texts and languages
 
-Story texts are in `app/js/stories/*.js`; texts made from data (song notes, the
-estimate note, age reasons) in `collector/build/`. Follow `quality.md`. After changing
+The Wrapped is Russian or English. One setting decides: `lang` in `wrapped.config.json`
+(`"ru"` / `"en"`), or the `WRAPPED_LANG` environment variable, or, without both, the
+system language (`Intl` locale starting with `ru` → Russian, anything else → English).
+The collector stores it in `meta.lang`; the app reads it from there (a file without it
+is Russian) and `?lang=en|ru` in the address overrides the interface only.
+
+Where the texts are:
+
+| What | Where | How to add |
+|---|---|---|
+| Interface: headlines, labels, buttons, the share card | `app/js/i18n/ru.js`, `app/js/i18n/en.js` | the same key in both files; a string or a function of its parameters. In a story: `tr('minutes.caption', { n })` from `app/js/i18n/index.js` |
+| Texts the collector writes into the data: notes under the top sessions, reasons under the prompt age, dates, "Untitled", the estimate note | `collector/lib/i18n.mjs` (`RU` and `EN`) | the same field in both objects, used as `T.field` |
+| Cities, countries, signs | Russian tables in `collector/build/persona.mjs`, English names in `NAMES_EN` of `collector/lib/i18n.mjs` | a new city goes into both |
+| Topic names and English keywords | `collector/build/genres.mjs`: `GENRES` (rules, Russian names) and `EN` (English name + words) | English words are used only when `lang` is `en` |
+| Stop words for the word of the year | `STOP` in `collector/sources/claude-code-history.mjs` | one list, both languages |
+| Numbers, dates, times | `app/js/core/format.js` | `num()`, `dec()`, `dayMonth()`, `clock()`… follow the language: `64 579` / `64,579`, `24 января` / `January 24`, `21:47` / `9:47 PM` |
+
+Rules:
+
+- No literal text in `app/js/stories/`, `app/js/ui/` or the player: only `tr()`. Texts
+  are looked up when a story is built, after the language is known, so in `statement()`
+  and `bigNumber()` pass functions (`title: () => tr('age.introTitle')`), not strings
+  read at import time.
+- Russian word forms: `plural(n, one, few, many)`, verb gender `g('работал', 'работала')`.
+  English: `pluralEn(n, one, other)`, no gender.
+- English is written for English readers (short, warm, plain), not translated word for
+  word. Claude Code, claude.ai, artifacts, tokens stay as they are.
+- The data carries its own language: topic names, notes and cities in
+  `data/wrapped.json` are in `meta.lang`. `?lang=` on data collected in the other
+  language switches the interface only; collect again to change the rest.
+- The demo exists in both languages with the same numbers: `npm run sample` (Алекс,
+  Lisbon → `data/wrapped.sample.json`) and `npm run sample -- --lang en` (Sam, London →
+  `data/wrapped.sample-en.json`). Extend both tables in `scripts/make-sample.mjs`.
+  `?sample` opens the one in the browser's language, `?sample&lang=en|ru` a given one;
+  `npm run shots -- --data sample` / `sample-en` open them directly.
+- The Russian texts are the reference. After any change `npm run sample` must leave
+  `data/wrapped.sample.json` as it is in git, and the Russian screens must not move.
+
+Follow `quality.md`. After changing
 the collector, run `npm run collect && npm run check`; after changing the app, reload
 and run `npm run shots`.

@@ -2,7 +2,9 @@
 
 The template of the Wrapped: what each screen shows, where its data comes from and
 when it drops out. Screenshots of every screen with demo data are in `preview/`
-(open `preview/index.html`). Fields refer to `data/wrapped.json`.
+(Russian, open `preview/index.html`) and `preview/en/` (English). The texts quoted
+below are the Russian ones; the English ones are in `app/js/i18n/en.js`. Fields refer
+to `data/wrapped.json`.
 
 | # | id | Shows | Data | Dropped when |
 |---|---|---|---|---|

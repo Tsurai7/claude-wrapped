@@ -16,7 +16,8 @@ commit or paste it anywhere outside this machine.
 
 Work on your own. Ask the user only for what needs them: the claude.ai export if you
 can't run a script in their logged-in browser, the verb gender, and decisions about
-hiding or renaming projects. Ask these together in one message. Commands are the same
+hiding or renaming projects. Ask these together in one message. The verb gender matters
+only for a Russian Wrapped (`lang`, step 2). Commands are the same
 on macOS, Linux and Windows; examples use `npm run`.
 
 ## 1. Preflight
@@ -43,7 +44,8 @@ start with `~`:
 
 | Field | When |
 |---|---|
-| `gender` | `"f"` switches the texts to «ты работала, написала». Ask the user; never guess from a name. Default `"m"`. |
+| `lang` | `"en"` or `"ru"`: the language of the whole Wrapped. Default: the system language (a Russian system → `ru`, otherwise `en`). Set it when the user wants the other one or writes to you in the other one. |
+| `gender` | Russian only: `"f"` switches the texts to «ты работала, написала». Ask the user; never guess from a name. Default `"m"`. English needs no gender: don't ask. |
 | `name` | The greeting uses the account's first name. Set it if that name is missing or not what the user goes by. |
 | `gitRoots` | Repositories live elsewhere. |
 | `hideProjects` / `renameProjects` | After step 5, for projects that are private or have folder names like `untitled folder`. |
@@ -111,7 +113,11 @@ collect → check until it is clean:
   the first matching rule wins, so specific topics stay above broad ones (`Код` and
   `Исправление ошибок` are last). Cyrillic words need the `w('…')` helper because JS `\b`
   ignores Cyrillic; plain stems would match inside other words ("крипт" inside "скрипт",
-  "бот" inside "работа"). After each edit run `npm run collect && npm run check`.
+  "бот" inside "работа"). For an English Wrapped, each topic also has English keywords
+  in the `EN` table below the rules (plain regex sources, `\\b` works for Latin); they
+  are added to the rule only when `lang` is `en`, so the Russian sorting does not
+  depend on them. A new rule needs a line in `EN` too (its English name and words).
+  After each edit run `npm run collect && npm run check`.
 - **Texts on screen.** Check lists every piece of the user's text that appears on screen
   (top sessions, topic examples, project names, the phrase and the word of the year,
   artifact titles, the session titles that flash in the top bar). Show it to the user
@@ -119,7 +125,7 @@ collect → check until it is clean:
   name the items that look private or odd in your hand-over message.
   Sentences repeated 8+ times are templates and are already excluded from the word of
   the year; the phrase of the year is the most repeated sentence by design.
-- **City, plan, name, gender**: through `wrapped.config.json`.
+- **City, plan, name, gender, language**: through `wrapped.config.json`. `npm run check` prints the language of the data (`meta.lang`) under "Who and where"; the console output of the npm scripts follows the same setting.
 
 What every number means and how it is computed is in `references/data-sources.md`.
 Tokens and cost are exact only where Claude Code still has the data, the rest is
@@ -139,7 +145,7 @@ are designed to work alone.
 1. `npm run shots` plays every story in headless Chrome at 390×844, saves the final
    frame of each to `.shots/` with a gallery (`.shots/index.html`) and prints layout
    warnings (text under 12 px, faint text, text off screen or under the top bar or the
-   "Дальше" button) and console errors. A run takes about 4 minutes: run it in the
+   "Next" / «Дальше» button) and console errors. A run takes about 4 minutes: run it in the
    background or with a long timeout. Then `npm run shots -- --size 375x667 --out
    .shots-se` for the iPhone SE (without `--out` it replaces the first gallery).
 2. Look at every screenshot yourself. Typical problems with real data: a very long
@@ -157,14 +163,17 @@ instead, open `/app/` at 390×844 and step through with `wrapped.goTo('<id>')`.
 
 Start `npm run serve` and give the user http://127.0.0.1:5174/app/. Tell them:
 
-- press «Поехали» on the start screen (sound starts with that click); swipe up or press
+- press "Let's go" («Поехали» in Russian) on the start screen (sound starts with that click); swipe up or press
   ↓/Space for the next story; `#pack` in the address opens a story directly;
-- the summary card has «Поделиться» (PNG 1080×1920); check its texts before posting;
+- the summary card has "Share" / «Поделиться» (PNG 1080×1920); check its texts before posting;
 - on a phone: `HOST=0.0.0.0 npm run serve` and open the computer's IP on the same Wi-Fi
   (everyone on that network can then load their data);
 - what was estimated (tokens and cost outside the exact windows) and which screens
   dropped out for lack of data;
-- `?sample` shows the demo with invented data, which is safe to show anyone.
+- `?sample` shows the demo with invented data, which is safe to show anyone (it opens
+  in the browser's language; `?sample&lang=en` or `&lang=ru` picks one);
+- `?lang=en` / `?lang=ru` switches the interface for one visit; to change the language
+  for good, set `lang` in `wrapped.config.json` and collect again.
 
 Keep your final message short: the link, what is inside, what to check.
 
@@ -176,3 +185,10 @@ follow) and `references/screens.md` (all 30 screens, their data and when each is
 skipped) first. Check every change with `npm run shots`, and also on the test profiles
 (`npm run sample -- --profile light`, then `npm run shots -- --data light`) so it still
 works for people with less data.
+
+The app has two languages. A text never goes straight into a story: add it under the
+same key to `app/js/i18n/ru.js` and `app/js/i18n/en.js` and read it with
+`tr('key', params)`; texts the collector makes go to `collector/lib/i18n.mjs`. Check
+both languages after a change: `npm run shots -- --data sample` (Russian) and
+`npm run sample -- --lang en`, then `npm run shots -- --data sample-en` (English).
+Details: "Texts and languages" in `references/customize.md`.

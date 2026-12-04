@@ -250,3 +250,7 @@ AGENTS.md  CLAUDE.md    entry points for coding agents
 - Sources and formulas: [`skills/claude-wrapped/references/data-sources.md`](skills/claude-wrapped/references/data-sources.md).
 - Requirements for texts and screens: [`skills/claude-wrapped/references/quality.md`](skills/claude-wrapped/references/quality.md).
 - `npm run shots` walks through every story in headless Chrome and saves screenshots to `.shots/`.
+
+## License
+
+MIT — see [LICENSE](LICENSE)

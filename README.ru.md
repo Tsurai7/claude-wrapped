@@ -254,3 +254,7 @@ AGENTS.md  CLAUDE.md    точки входа для агентов
 - Источники и формулы: [`skills/claude-wrapped/references/data-sources.md`](skills/claude-wrapped/references/data-sources.md).
 - Требования к текстам и экранам: [`skills/claude-wrapped/references/quality.md`](skills/claude-wrapped/references/quality.md).
 - `npm run shots` проходит по всем историям в headless Chrome и сохраняет скриншоты в `.shots/`.
+
+## Лицензия
+
+MIT, см. [LICENSE](LICENSE)

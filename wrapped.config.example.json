@@ -1,6 +1,7 @@
 {
   "name": "Алекс",
   "gender": "m",
+  "lang": "ru",
   "year": 2026,
   "gitRoots": ["~/Desktop", "~/Developer", "~/Projects", "~/code"],
   "hideProjects": ["secret-client", "~/Work/nda-project"],

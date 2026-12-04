@@ -12,7 +12,8 @@ function load() {
   try {
     return JSON.parse(readFileSync(join(ROOT, 'wrapped.config.json'), 'utf8'));
   } catch (e) {
-    if (e.code !== 'ENOENT') console.warn(`· wrapped.config.json не прочитан: ${e.message}`);
+    // the language setting is in the file that failed to load: go by the system language
+    if (e.code !== 'ENOENT') console.warn(systemLang() === 'ru' ? `· wrapped.config.json не прочитан: ${e.message}` : `· wrapped.config.json could not be read: ${e.message}`);
     return {};
   }
 }
@@ -22,9 +23,19 @@ const expand = (p) => (p.startsWith('~') ? join(homedir(), p.slice(1)) : p);
 // Paths are compared with forward slashes, so "E:/code/x" in the config matches E:\code\x on Windows.
 const slashes = (p) => String(p).replace(/\\/g, '/');
 
+// Language of every text the collector writes, and of the app through meta.lang:
+// WRAPPED_LANG, then "lang" in the config, then the system language (a Russian
+// system → ru, anything else → en).
+const LANGS = ['ru', 'en'];
+function systemLang() { // a declaration: load() above already needs it
+  return /^ru\b/i.test(Intl.DateTimeFormat().resolvedOptions().locale) ? 'ru' : 'en';
+}
+const pickLang = (...c) => c.map((v) => String(v || '').toLowerCase()).find((v) => LANGS.includes(v)) || systemLang();
+
 export const config = {
   name: raw.name || null,
   gender: raw.gender === 'f' ? 'f' : 'm',
+  lang: pickLang(process.env.WRAPPED_LANG, raw.lang),
   year: Number(process.env.WRAPPED_YEAR) || Number(raw.year) || 2026,
   gitRoots: Array.isArray(raw.gitRoots) && raw.gitRoots.length ? raw.gitRoots.map(expand) : null,
   // "~/…" paths (as npm run check prints them) are expanded so they match real folders

@@ -10,6 +10,7 @@ import { collectLocalConfig } from './sources/local-config.mjs';
 import { collectGit } from './sources/git.mjs';
 import { buildWrapped } from './build/wrapped.mjs';
 import { DATA, RAW, HOME, YEAR, readJSON, writeJSON, exists, log } from './lib/util.mjs';
+import { say } from './lib/i18n.mjs';
 
 const args = new Set(process.argv.slice(2));
 const t0 = Date.now();
@@ -47,15 +48,15 @@ async function adoptDownload() {
   if (best && best.mtimeMs > current) {
     await mkdir(RAW, { recursive: true });
     await copyFile(join(dir, best.f), target);
-    log(`claude.ai export: взят ~/Downloads/${best.f}`);
+    log(say(`claude.ai export: взят ~/Downloads/${best.f}`, `claude.ai export: took ~/Downloads/${best.f}`));
   }
 }
 await adoptDownload();
 const web = await readJSON(join(RAW, 'claude-web.json'));
 const artifacts = await readJSON(join(RAW, 'artifacts.json'));
-log(web ? `claude.ai export ✓ (${web.year?.conversations} conversations)` : 'claude.ai export — нет (npm run claude-ai, см. README)');
-log(artifacts ? `artifacts ✓ (${artifacts.artifacts.length})` : 'artifacts list — нет (необязательно, см. skills/claude-wrapped)');
-if (!history?.prompts && !web) log('⚠ Нет ни истории Claude Code, ни выгрузки claude.ai: итоги будут пустыми.');
+log(web ? `claude.ai export ✓ (${web.year?.conversations} conversations)` : say('claude.ai export — нет (npm run claude-ai, см. README)', 'claude.ai export: none (npm run claude-ai, see README)'));
+log(artifacts ? `artifacts ✓ (${artifacts.artifacts.length})` : say('artifacts list — нет (необязательно, см. skills/claude-wrapped)', 'artifacts list: none (optional, see skills/claude-wrapped)'));
+if (!history?.prompts && !web) log(say('⚠ Нет ни истории Claude Code, ни выгрузки claude.ai: итоги будут пустыми.', '⚠ Neither Claude Code history nor a claude.ai export was found: the Wrapped will be empty.'));
 
 const wrapped = buildWrapped({
   history: history || { sessions: [], prompts: 0, phrases: [], topWords: [], minuteOfDay: Array(1440).fill(0) },
@@ -69,4 +70,4 @@ const wrapped = buildWrapped({
 });
 
 await writeJSON(join(DATA, 'wrapped.json'), wrapped);
-log(`data/wrapped.json written in ${((Date.now() - t0) / 1000).toFixed(1)}s`);
+log(`data/wrapped.json written in ${((Date.now() - t0) / 1000).toFixed(1)}s (lang: ${wrapped.meta.lang})`);

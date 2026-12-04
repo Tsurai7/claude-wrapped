@@ -2,10 +2,11 @@
 import { buildActivity } from './activity.mjs';
 import { buildTokens } from './tokens.mjs';
 import { buildGenres } from './genres.mjs';
-import { buildSongs, buildProjects, monthPrep, dateRu } from './catalog.mjs';
+import { buildSongs, buildProjects } from './catalog.mjs';
 import { buildPersona } from './persona.mjs';
 import { YEAR, top } from '../lib/util.mjs';
 import { config } from '../lib/config.mjs';
+import { T, lang, dateLabel } from '../lib/i18n.mjs';
 
 // Monthly price in USD, used for "the subscription paid off N times". Teams and API
 // keys have no single price: set wrapped.config.json → plan to show the comparison.
@@ -29,7 +30,7 @@ export function buildWrapped({ history, transcripts, config: cfg, git, web, arti
 
   // first name only: "Имя Фамилия" reads oddly in "Имя, это твой год с Claude"
   const fullName = config.name || acctName(cfgAccount(cfg)) || web?.account?.displayName || web?.account?.fullName || '';
-  const name = fullName.trim().split(/\s+/)[0] || 'Друг';
+  const name = fullName.trim().split(/\s+/)[0] || T.friend;
   const tier = cfg?.account?.rateLimitTier || web?.plan?.tier;
   const type = cfg?.account?.organizationType || (web?.plan?.capabilities || []).find((c) => PLAN_BY_TYPE[c]);
   const plan = config.plan?.name || PLAN_BY_TIER[tier] || PLAN_BY_TYPE[type] || null;
@@ -42,12 +43,7 @@ export function buildWrapped({ history, transcripts, config: cfg, git, web, arti
   const first = [firstWeb, firstCode].filter(Boolean).sort((a, b) => Date.parse(a.at) - Date.parse(b.at))[0] || null;
 
   const top3 = songs.slice(0, 3);
-  const songNote = (s) => {
-    const m = monthPrep(s.start);
-    return s.source === 'code'
-      ? `Начата в ${m}. Ты ${he ? 'написал' : 'написала'} в ней ${s.plays} ${plural(s.plays, 'промпт', 'промпта', 'промптов')}.`
-      : `Начат в ${m}. Ты ${he ? 'написал' : 'написала'} в нём ${s.plays} ${plural(s.plays, 'сообщение', 'сообщения', 'сообщений')}.`;
-  };
+  const songNote = (s) => T.songNote(s, he);
 
   const slash = history.slashCommands || {};
   const weeklyMaxed = new Set(
@@ -62,6 +58,7 @@ export function buildWrapped({ history, transcripts, config: cfg, git, web, arti
   return {
     meta: {
       year: YEAR,
+      lang, // language of the texts in this file; the app's interface follows it
       generatedAt: new Date().toISOString(),
       timeZone,
       sources: {
@@ -72,10 +69,7 @@ export function buildWrapped({ history, transcripts, config: cfg, git, web, arti
         artifacts: !!artifacts,
       },
       notes: tokens.estimated
-        ? [`Токены и стоимость посчитаны точно за ${[
-          tokens.windows.statsCache && `${dateRu(Date.parse(tokens.windows.statsCache.from))} – ${dateRu(Date.parse(tokens.windows.statsCache.to))}`,
-          tokens.windows.transcripts && `время с ${dateRu(Date.parse(tokens.windows.transcripts.from))}`,
-        ].filter(Boolean).join(' и ') || 'часть года'}. Остальное оценено по числу промптов.`]
+        ? [T.estimateNote(tokens.windows)]
         : [],
     },
     user: {
@@ -88,7 +82,7 @@ export function buildWrapped({ history, transcripts, config: cfg, git, web, arti
     },
     // everything you wrote to Claude this year: Claude Code prompts + claude.ai messages
     opener: { messages: history.prompts + (web?.year?.humanMsgs || 0) },
-    first: first && { ...first, dateLabel: dateRu(Date.parse(first.at)) },
+    first: first && { ...first, dateLabel: dateLabel(Date.parse(first.at)) },
     minutes: {
       total: activity.total,
       claudeCode: activity.claudeCode,
@@ -172,11 +166,4 @@ export function buildWrapped({ history, transcripts, config: cfg, git, web, arti
     twin: persona.twin,
     persona: { peakHour: persona.peakHour, peakTime: persona.peakTime, usually: persona.usually, nightShare: persona.nightShare },
   };
-}
-
-export function plural(n, one, few, many) {
-  const m10 = n % 10, m100 = n % 100;
-  if (m10 === 1 && m100 !== 11) return one;
-  if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return few;
-  return many;
 }

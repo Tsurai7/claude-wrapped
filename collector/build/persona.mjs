@@ -1,7 +1,10 @@
 import { config as personal } from '../lib/config.mjs';
+import { T, name as tr } from '../lib/i18n.mjs';
 
 // The playful stories: prompt age, the place you work with Claude, and your
 // time-zone twin. Every number comes from the data; only the wording is a joke.
+// The tables below are Russian; tr() gives the English names (collector/lib/i18n.mjs)
+// when the Wrapped is in English. Add a new city or country to both places.
 
 const ZODIAC = [
   ['Козерог', 1, 19], ['Водолей', 2, 18], ['Рыбы', 3, 20], ['Овен', 4, 19], ['Телец', 5, 20], ['Близнецы', 6, 20],
@@ -10,7 +13,7 @@ const ZODIAC = [
 export function zodiac(ms) {
   const d = new Date(ms);
   const m = d.getMonth() + 1, day = d.getDate();
-  return ZODIAC.find(([, mm, dd]) => m < mm || (m === mm && day <= dd))[0];
+  return tr(ZODIAC.find(([, mm, dd]) => m < mm || (m === mm && day <= dd))[0]);
 }
 
 // One city per UTC offset: [city, country, lat, lon].
@@ -64,9 +67,12 @@ const HOME_CITIES = {
   'America/Mexico_City': ['Мехико', 'Мексика', 19.4, -99.1], 'America/Sao_Paulo': ['Сан-Паулу', 'Бразилия', -23.55, -46.6],
   'America/Argentina/Buenos_Aires': ['Буэнос-Айрес', 'Аргентина', -34.6, -58.4], 'America/Bogota': ['Богота', 'Колумбия', 4.7, -74.1],
   'Africa/Cairo': ['Каир', 'Египет', 30, 31.2], 'Africa/Johannesburg': ['Йоханнесбург', 'ЮАР', -26.2, 28],
+  'Europe/Dublin': ['Дублин', 'Ирландия', 53.35, -6.3], 'Europe/Oslo': ['Осло', 'Норвегия', 59.9, 10.75],
+  'Europe/Copenhagen': ['Копенгаген', 'Дания', 55.7, 12.6], 'Europe/Brussels': ['Брюссель', 'Бельгия', 50.85, 4.35],
+  'America/Phoenix': ['Финикс', 'США', 33.4, -112.1], 'Pacific/Honolulu': ['Гонолулу', 'США', 21.3, -157.9],
+  'Australia/Melbourne': ['Мельбурн', 'Австралия', -37.8, 145], 'Australia/Brisbane': ['Брисбен', 'Австралия', -27.5, 153],
+  'Australia/Perth': ['Перт', 'Австралия', -31.95, 115.9], 'Asia/Calcutta': ['Мумбаи', 'Индия', 19.1, 72.9],
 };
-
-const partOfDay = (h) => (h < 5 ? 'Ночью' : h < 11 ? 'Утром' : h < 17 ? 'Днём' : h < 23 ? 'Вечером' : 'Ночью');
 
 /** Weighted circular mean of an hour histogram (handles 23:00 + 01:00 → 00:00). */
 function meanHour(hist) {
@@ -88,22 +94,19 @@ export function buildPersona({ history, activity, web, config, timeZone, utcOffs
   const night = [23, 0, 1, 2, 3, 4].reduce((n, h) => n + hist[h], 0) / total;
   const politeRate = (history.polite || 0) / (history.prompts || 1);
   const avgLen = (history.chars || 0) / (history.prompts || 1);
-  const slang = (history.topWords || []).filter(([w]) => /^(реально|щас|чё|че|вообще|типо|окей|кайф|жесть|норм)$/.test(w)).reduce((n, [, c]) => n + c, 0) / (history.prompts || 1);
+  const slang = (history.topWords || []).filter(([w]) => T.slang.test(w)).reduce((n, [, c]) => n + c, 0) / (history.prompts || 1);
   let age = 34 - night * 60 + politeRate * 120 + Math.min(avgLen / 120, 6) - slang * 40;
   age = Math.round(Math.max(16, Math.min(61, age)));
   const reasons = [];
-  if (slang > 0.03) reasons.push('ты пишешь «реально» и «щас» чаще, чем «спасибо»');
-  else if (history.prompts && politeRate < 0.02) reasons.push('ты редко пишешь «спасибо»');
-  if (night > 0.08) reasons.push(`${Math.round(night * 100)}% времени ты работаешь ночью`);
-  if (avgLen > 200) {
-    const n = Math.round(avgLen), m10 = n % 10, m100 = n % 100;
-    const word = m10 === 1 && m100 !== 11 ? 'символ' : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? 'символа' : 'символов';
-    reasons.push(`в среднем твой промпт длиной ${n} ${word}`);
-  };
+  if (slang > 0.03) reasons.push(T.reasonSlang);
+  else if (history.prompts && politeRate < 0.02) reasons.push(T.reasonNoThanks);
+  if (night > 0.08) reasons.push(T.reasonNight(Math.round(night * 100)));
+  if (avgLen > 200) reasons.push(T.reasonLength(Math.round(avgLen)));
 
   // ---- place -------------------------------------------------------------------
   const c = personal.city;
-  const here = (c && [c.name, c.country || '', c.lat, c.lon]) || HOME_CITIES[timeZone] || CITIES[String(Math.round(utcOffsetH))] || ['Твой город', '', 0, 0];
+  const cityName = c ? (v) => v : tr; // a city from the config is the user's own wording
+  const here = (c && [c.name, c.country || '', c.lat, c.lon]) || HOME_CITIES[timeZone] || CITIES[String(Math.round(utcOffsetH))] || [T.yourCity, '', 0, 0];
   const PLACES = [
     [5, 'Ночь', 'bed'],
     [10, 'Утро', 'kitchen'],
@@ -132,12 +135,12 @@ export function buildPersona({ history, activity, web, config, timeZone, utcOffs
     utcOffsetH,
     peakHour,
     peakTime,
-    usually: partOfDay(peakHour),
+    usually: T.partOfDay(peakHour),
     nightShare: night,
     age: { value: age, reasons },
-    place: { key: placeKey, name: placeName, city: here[0], country: here[1], lat: here[2], lon: here[3], time: peakTime },
+    place: { key: placeKey, name: tr(placeName), city: cityName(here[0]), country: cityName(here[1]), lat: here[2], lon: here[3], time: peakTime },
     twin: {
-      city: twinCity[0], country: twinCity[1], lat: twinCity[2], lon: twinCity[3], utcOffsetH: off,
+      city: tr(twinCity[0]), country: tr(twinCity[1]), lat: twinCity[2], lon: twinCity[3], utcOffsetH: off,
       yourPeak: peakHour, twinPeak,
       sign: firstEver ? zodiac(Date.parse(firstEver)) : null,
       joined: joined ? new Date(joined).toISOString().slice(0, 7) : null,

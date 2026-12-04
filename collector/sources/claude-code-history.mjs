@@ -19,6 +19,13 @@ const STOP = new Set(`
 очень можешь сделай сделать будут какие какой какая какое каждый каждую который которые которая которое чтоб сам сама него нему
 the a an and or of to in is it for on with this that be are as at by from i you we me my your can do not but if so what it's its
 was have has just please also like image pasted text lines https http www com png jpg
+all any about above after again against am because been before being below between both cannot could did does doing down during
+each few further had having he her here hers herself him himself his how into itself let lets more most myself nor now off once
+only other ought our ours ourselves out over own same she should some such than their theirs them themselves then there these
+they those through too under until up very were when where which while who whom why will would yours yourself yourselves
+one two get got make made need needs want wants use using used can't cant don doesn didn isn aren wasn weren won wouldn couldn
+shouldn hasn haven hadn ain ll ve re let's still even much many well way back see look think know sure really maybe thing
+things something anything everything nothing okay yes thanks thank hey hello add show give take put tell try keep new going
 `.split(/\s+/).filter(Boolean));
 
 const POLITE = /(спасиб|благодар|thank|thx|пожалуйста|please)/i;

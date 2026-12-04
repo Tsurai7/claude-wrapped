@@ -3,22 +3,18 @@
 import { readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { HOME } from '../lib/util.mjs';
-import { config, isHiddenProject, renamedProject } from '../lib/config.mjs';
-
-const MONTHS_GEN = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
-const MONTHS_PREP = ['январе', 'феврале', 'марте', 'апреле', 'мае', 'июне', 'июле', 'августе', 'сентябре', 'октябре', 'ноябре', 'декабре'];
-export const monthPrep = (ms) => MONTHS_PREP[new Date(ms).getMonth()];
-export const dateRu = (ms) => `${new Date(ms).getDate()} ${MONTHS_GEN[new Date(ms).getMonth()]}`;
+import { isHiddenProject, renamedProject } from '../lib/config.mjs';
+import { T } from '../lib/i18n.mjs';
 
 /** A short title from a first prompt: boilerplate sentences dropped, first real sentence kept. */
 export function titleFromPrompt(text = '', boilerplate = []) {
   const bp = new Set(boilerplate.map((s) => s.toLowerCase()));
   const parts = text.split(/(?<=[.!?…])\s+/).map((s) => s.trim()).filter(Boolean);
   const first = parts.find((s) => !bp.has(s.toLowerCase())) || parts[0] || text;
-  let t = first.replace(/^[,.\s-]+|[.!…\s]+$/g, '').replace(/^(ку|привет|хай|слушай|смотри)[,!\s]+/i, '');
+  let t = first.replace(/^[,.\s-]+|[.!…\s]+$/g, '').replace(T.greeting, '');
   t = t.charAt(0).toUpperCase() + t.slice(1);
   if (t.length > 48) t = `${t.slice(0, 46).replace(/\s+\S*$/, '')}…`;
-  return t || 'Без названия';
+  return t || T.untitled;
 }
 
 // ---- projects ---------------------------------------------------------------
@@ -27,10 +23,10 @@ const GENERIC = /^(untitled folder|untitled|new folder|folder|temp|tmp|test|proj
 
 /** Display name for a project folder: README's first heading when the folder name says nothing. */
 export function projectName(path) {
-  if (!path) return 'Без папки';
+  if (!path) return T.noFolder;
   const renamed = renamedProject(path);
   if (renamed) return renamed;
-  if (path === HOME) return 'Домашняя папка';
+  if (path === HOME) return T.homeFolder;
   const base = basename(path);
   if (!GENERIC.test(base)) return renamedProject(null, base) || base;
   try {
@@ -60,7 +56,7 @@ export function buildSongs({ history, transcripts, web, boilerplate }) {
   }
   for (const [date, name, human, model, project] of web?.year?.titles || []) {
     if (project && isHiddenProject(project)) continue;
-    songs.push({ source: 'web', title: name || 'Без названия', artist: project || 'claude.ai', plays: human, start: Date.parse(date), model, text: project || '' });
+    songs.push({ source: 'web', title: name || T.untitled, artist: project || 'claude.ai', plays: human, start: Date.parse(date), model, text: project || '' });
   }
   songs.sort((a, b) => b.plays - a.plays || a.start - b.start);
   return songs;

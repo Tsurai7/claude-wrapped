@@ -217,7 +217,7 @@ The phone and the computer must be on the same Wi-Fi. Stop `npm start` first (Ct
 npm run phone
 ```
 
-The terminal shows a QR code and a link. Point the iPhone camera at the code, or open the link on the phone.
+It collects your data first, like `npm start`. Then the terminal shows a QR code and a link. Point the iPhone camera at the code, or open the link on the phone.
 
 - Only a device that opened this link gets in; other devices on the network are refused. The link carries a random key that changes every run, and the phone keeps it as a cookie.
 - Ctrl+C ends access. The next run makes a new link.

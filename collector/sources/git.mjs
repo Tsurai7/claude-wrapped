@@ -1,6 +1,7 @@
 // Git: commits of the year in local repos, and which of them Claude co-authored
 // (a "Co-Authored-By: Claude …" trailer). Repos are found under a few common roots.
 import { execFile } from 'node:child_process';
+import { availableParallelism } from 'node:os';
 import { promisify } from 'node:util';
 import { readdir } from 'node:fs/promises';
 import { join, basename } from 'node:path';
@@ -27,15 +28,19 @@ async function findRepos() {
   return [...repos].filter((dir) => !isHiddenProject(dir));
 }
 
-async function repoStats(dir, seen) {
-  const SEP = '\u001e';
-  const { stdout } = await run(
-    'git',
-    // a repo's own .git/config could make git run a program (gpg.program for signed commits)
-    ['-C', dir, 'log', '--no-show-signature', '--no-textconv', '--no-ext-diff', '--all', `--since=${YEAR}-01-01`, `--until=${YEAR + 1}-01-01`, `--format=${SEP}%H%x09%aI%x09%B`, '--shortstat'],
-    { maxBuffer: 256 * 1024 * 1024 },
-  ).catch(() => ({ stdout: '' }));
-  const commits = stdout.split(SEP).filter(Boolean).map((chunk) => {
+const SEP = '\u001e';
+const FORMAT = `--format=${SEP}%H%x09%aI%x09%B`;
+
+function gitLog(dir, args, input) {
+  // a repo's own .git/config could make git run a program (gpg.program for signed commits)
+  const p = run('git', ['-C', dir, 'log', '--no-show-signature', '--no-textconv', '--no-ext-diff', ...args, FORMAT], { maxBuffer: 256 * 1024 * 1024 });
+  // git can exit before reading stdin; the EPIPE would otherwise crash the collector
+  if (input != null) p.child.stdin.on('error', () => {}).end(input);
+  return p.then((r) => r.stdout, () => '');
+}
+
+function parse(stdout) {
+  return stdout.split(SEP).filter(Boolean).map((chunk) => {
     const [head, ...rest] = chunk.split('\n');
     const [hash, date] = head.split('\t');
     const body = [head.split('\t').slice(2).join('\t'), ...rest].join('\n');
@@ -49,8 +54,19 @@ async function repoStats(dir, seen) {
       removed: del ? +del[1] : 0,
     };
   });
-  // Worktrees and clones share history: count every commit once, globally.
-  const own = commits.filter((c) => !seen.has(c.hash) && seen.add(c.hash));
+}
+
+// A few git processes at a time; results keep the order of `items`.
+async function pool(items, fn, n = Math.min(8, availableParallelism())) {
+  const out = [];
+  let i = 0;
+  await Promise.all(Array.from({ length: n }, async () => {
+    while (i < items.length) { const k = i++; out[k] = await fn(items[k]); }
+  }));
+  return out;
+}
+
+function summarize(dir, own) {
   const claude = own.filter((c) => c.claude);
   return {
     repo: basename(dir),
@@ -65,10 +81,20 @@ async function repoStats(dir, seen) {
 
 export async function collectGit() {
   const repos = await findRepos();
+  repos.sort();
+  // Pass 1, no diffs: diffing every commit of every worktree was most of the time.
+  const logs = await pool(repos, (dir) => gitLog(dir, ['--all', `--since=${YEAR}-01-01`, `--until=${YEAR + 1}-01-01`]));
+  // Worktrees and clones share history: count every commit once, globally (first repo in sorted order wins).
   const seen = new Set();
-  const stats = [];
-  for (const dir of repos.sort()) stats.push(await repoStats(dir, seen)); // sequential: `seen` is shared
-  stats.splice(0, stats.length, ...stats.filter((r) => r.commits > 0));
+  const owns = logs.map((out) => parse(out).filter((c) => !seen.has(c.hash) && seen.add(c.hash)));
+  // Pass 2: line counts are only reported for Claude commits, so diff just those, once each.
+  await pool(repos.map((dir, i) => [dir, owns[i].filter((c) => c.claude)]), async ([dir, claude]) => {
+    if (!claude.length) return;
+    const out = await gitLog(dir, ['--no-walk=unsorted', '--stdin', '--shortstat'], claude.map((c) => c.hash).join('\n') + '\n');
+    const diffs = new Map(parse(out).map((c) => [c.hash, c]));
+    for (const c of claude) ({ added: c.added, removed: c.removed } = diffs.get(c.hash) || { added: 0, removed: 0 });
+  });
+  const stats = repos.map((dir, i) => summarize(dir, owns[i])).filter((r) => r.commits > 0);
   stats.sort((a, b) => b.claudeCommits - a.claudeCommits);
   const sum = (k) => stats.reduce((n, r) => n + r[k], 0);
   return {

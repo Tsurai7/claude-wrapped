@@ -39,8 +39,7 @@ async function listTranscripts() {
     }
   }
   await walk(PROJECTS, 0);
-  // sorted: readdir order differs between file systems and runtimes, and a resumed session's
-  // repeated prompts go to whichever file comes first, so the order changes the numbers
+  // readdir order varies by file system and runtime; a resumed session's repeated prompts count for the first file
   return out.sort();
 }
 
@@ -184,8 +183,7 @@ export async function parseFile(path) {
  * cores at most, at low priority, so the rest of the computer stays responsive. A handful
  * of changed files parse inline.
  */
-// In the standalone binary every module shares one URL; the worker is a separate entry point
-// there, at its project path under WRAPPED_APP (see scripts/build-bin.mjs)
+// in the Bun binary all modules share one URL
 const WORKER = process.env.WRAPPED_APP
   ? join(process.env.WRAPPED_APP, 'collector', 'sources', 'transcript-worker.mjs')
   : new URL('./transcript-worker.mjs', import.meta.url);

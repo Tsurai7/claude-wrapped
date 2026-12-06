@@ -11,10 +11,9 @@ import { networkInterfaces } from 'node:os';
 import { say } from '../collector/lib/i18n.mjs';
 import { qrTerminal } from './qr.mjs';
 
-// The standalone binary (scripts/cli.mjs) passes WRAPPED_APP, its read-only built-in copy of app/
-// and the demos, and WRAPPED_HOME, the folder with the user's own data/wrapped.json
+// set by scripts/cli.mjs in the binary: WRAPPED_APP = built-in app and demos, WRAPPED_HOME = own data
 const ROOT = process.env.WRAPPED_APP || join(dirname(fileURLToPath(import.meta.url)), '..');
-// resolved like realpath() below resolves each file, so a symlinked home (macOS /var → /private/var) still matches
+// realpath, to match the per-file realpath check under a symlinked home
 const OWN = await realpath(join(process.env.WRAPPED_HOME || ROOT, 'data')).catch(() => join(process.env.WRAPPED_HOME || ROOT, 'data'));
 const DEMOS = join(ROOT, 'data');
 const PHONE_CMD = process.env.WRAPPED_APP ? 'claude-wrapped phone' : 'npm run phone';
@@ -64,16 +63,14 @@ http.createServer(async (req, res) => {
   if (path === '/') { res.writeHead(302, { location: '/app/' }); return res.end(); }
   if (path.endsWith('/')) path += 'index.html';
   let file = normalize(join(ROOT, path));
-  // the user's own data first, then the demos that ship with the app
   if (dirname(file) === DEMOS && OWN !== DEMOS && (await stat(join(OWN, basename(file))).catch(() => null))) file = join(OWN, basename(file));
   if (!servable(file)) { res.writeHead(404); return res.end('not found'); }
   try {
     const s = await stat(file);
-    // a symlink inside app/ must not lead to data/raw (files built into the binary are never
-    // symlinks, and realpath can't read them)
+    // a symlink inside app/ must not lead to data/raw; realpath fails on files inside the binary
     const builtIn = process.env.WRAPPED_APP && file.startsWith(join(ROOT, sep));
     if (!s.isFile() || (!builtIn && !servable(await realpath(file)))) throw new Error();
-    const body = await readFile(file); // the binary's files can't be streamed; the largest is a few hundred KB
+    const body = await readFile(file); // files inside the binary can't be streamed
     res.writeHead(200, { 'content-type': TYPES[extname(file)] || 'application/octet-stream', 'cache-control': 'no-cache', ...SECURITY });
     res.end(body);
   } catch {

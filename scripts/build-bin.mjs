@@ -1,8 +1,5 @@
-// bun scripts/build-bin.mjs [target…]: standalone binaries in dist/, one per platform, with Bun
-// built in (no Node, git or npm needed to run them). Without targets: this machine's platform.
-// Targets: darwin-arm64 darwin-x64 linux-x64 linux-arm64 windows-x64, or "all".
-// Only files tracked by git go in, so local personal data (data/wrapped.json, generated
-// pictures, licensed fonts) never ends up in a binary.
+// bun scripts/build-bin.mjs [target… | all]
+// Only git-tracked files go in, so local personal data never ends up in a binary.
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, rmSync, copyFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -25,7 +22,6 @@ for (const f of tracked) {
 for (const t of targets) {
   const outfile = join(ROOT, 'dist', `claude-wrapped-${t}${t.startsWith('windows') ? '.exe' : ''}`);
   const r = await Bun.build({
-    // the transcript worker is a second entry point, so new Worker() finds it inside the binary
     entrypoints: [join(ROOT, 'scripts/cli.mjs'), join(ROOT, 'collector/sources/transcript-worker.mjs')],
     compile: { target: `bun-${t}`, outfile, assets: [join(STAGE, 'app'), join(STAGE, 'data')], autoloadDotenv: false, autoloadBunfig: false },
   });

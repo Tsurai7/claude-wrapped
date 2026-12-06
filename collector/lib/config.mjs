@@ -5,7 +5,6 @@ import { dirname, join, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { homedir } from 'node:os';
 
-// the project folder, or ~/.claude-wrapped for the standalone binary (see util.mjs)
 const WORK = process.env.WRAPPED_HOME || join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
 function load() {

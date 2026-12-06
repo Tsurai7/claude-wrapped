@@ -1,8 +1,5 @@
 #!/usr/bin/env node
-// Entry of the standalone binary (scripts/build-bin.mjs): `claude-wrapped` collects the data and
-// opens the browser, `claude-wrapped phone` collects it and prints the phone link and QR code.
-// A binary has no project folder to write to, so the data and wrapped.config.json live in
-// ~/.claude-wrapped (owner-only, like data/ in the project folder).
+// Standalone binary entry (scripts/build-bin.mjs).
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import pkg from '../package.json' with { type: 'json' };
@@ -21,10 +18,9 @@ Data and settings: ~/.claude-wrapped (wrapped.config.json there, see the README)
 }
 
 process.env.WRAPPED_HOME ||= join(homedir(), '.claude-wrapped');
-// Bun only: the built-in copy of app/ and the demos (import.meta.dir is undefined in Node)
+// Bun only
 if (import.meta.dir) process.env.WRAPPED_APP ||= import.meta.dir;
-// Collect, then serve in the same process. The collector lowers this process's priority while
-// it parses (it can't be raised back), which a local static server doesn't notice.
+// the collector's lowered priority stays for the server too; fine for a local static server
 await import('../collector/index.mjs');
 process.argv.splice(2, Infinity, cmd === 'phone' ? '--phone' : '--open');
 await import('./serve.mjs');

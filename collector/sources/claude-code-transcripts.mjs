@@ -9,7 +9,17 @@ import { HOME, RAW, YEAR, bump, readJSON, writeJSON, log } from '../lib/util.mjs
 
 const PROJECTS = join(HOME, '.claude', 'projects');
 const CACHE = join(RAW, '.cache', 'transcripts.json');
-const CACHE_VERSION = 3;
+const CACHE_VERSION = 7;
+const PROMPT_MAX = 4000; // a pasted log is not worth caching whole
+// Claude's catchphrase, in either language of the Wrapped.
+const ABSOLUTELY_RIGHT = /absolutely right|(?:абсолютно|совершенно|полностью) прав(?:а|ы)?(?!\p{L})/iu;
+// Wrappers the apps put around typed text (<system-reminder>, <pasted_content>, <ide_selection>…)
+// have a - or _ in their name; Map<string> or <br> typed in a prompt has neither, so it stays.
+const WRAP = '[a-z]\\w*[-_][\\w-]*';
+const PAIRED = new RegExp(`<(${WRAP})\\b[^>]*>[\\s\\S]*?<\\/\\1>`, 'gi');
+const UNCLOSED = new RegExp(`<${WRAP}\\b[^>]*>[\\s\\S]*$`, 'i');
+// ponytail: only the first 20k chars are cleaned, the regexes are quadratic on hostile input
+const stripWrappers = (t) => t.slice(0, 20_000).replace(PAIRED, ' ').replace(UNCLOSED, ' ').replace(/\s+/g, ' ').trim();
 
 // Line prefixes we never need: request blobs/shapes and file-history snapshots
 // make up most of the bytes.
@@ -50,9 +60,12 @@ async function parseFile(path) {
     sub: /[\\/]subagents[\\/]/.test(path),
     cwd: null, title: null, start: null, end: null,
     minutes: new Set(), // epoch minutes with activity (cheap to union later)
-    prompts: 0, interrupts: 0, images: 0, assistantMsgs: 0, outChars: 0, compactions: 0,
+    prompts: 0, images: 0, assistantMsgs: 0, outChars: 0, compactions: 0,
     tokens: {}, tools: {}, bash: {}, exts: {}, files: new Set(), skills: {}, agents: {}, mcp: {},
     webSearches: 0, cost: 0, linesAdded: 0, linesRemoved: 0, models: {},
+    // ids, not counts: a resumed session's file repeats the lines of the one it continues
+    interrupts: [], absolutelyRight: [],
+    texts: [], // [epoch ms, prompt, uuid] typed by the user in the main session
   };
   const seen = new Set();
   const touch = (ts) => {
@@ -64,8 +77,12 @@ async function parseFile(path) {
     return true;
   };
 
-  for await (const line of lines(path)) {
+  for await (let line of lines(path)) {
     if (SKIP_PREFIXES.some((p) => line.startsWith(p))) continue;
+    // a typed prompt with a pasted screenshot is this big too: drop the image bytes, keep the prompt
+    if (line.length > HEAVY && line.includes('"type":"user"') && !line.includes('"tool_result"')) {
+      line = line.replace(/"data":"[A-Za-z0-9+/=]{1000,}"/g, '"data":""');
+    }
     if (line.length > HEAVY) {
       const ts = line.slice(-3000).match(/"timestamp":"([^"]+)"/) || line.slice(0, 3000).match(/"timestamp":"([^"]+)"/);
       if (ts) touch(ts[1]);
@@ -90,10 +107,23 @@ async function parseFile(path) {
         const blocks = typeof c === 'string' ? [{ type: 'text', text: c }] : Array.isArray(c) ? c : [];
         if (blocks.some((b) => b.type === 'tool_result') || d.isMeta) break;
         const text = blocks.filter((b) => b.type === 'text').map((b) => b.text).join('\n');
-        if (text.includes('[Request interrupted by user')) { r.interrupts++; break; }
+        if (text.includes('[Request interrupted by user')) { r.interrupts.push(d.uuid || d.timestamp); break; }
+        // Typed prompts, in history.jsonl's shape: sessions run from the desktop app or the
+        // SDK never reach history.jsonl, so collectHistory falls back to these. Turns that
+        // a program wrote (origin sdk, host_synthetic, peer, task notifications) are left out.
+        const origin = d.origin?.kind ?? d.turnOrigin;
+        const typedHere = !r.sub && !d.isSidechain && (!origin || origin === 'human');
+        const cmd = text.match(/<command-name>\s*(\/?[^<\s]+)\s*<\/command-name>/);
+        if (cmd && typedHere) {
+          const args = text.match(/<command-args>([\s\S]*?)<\/command-args>/)?.[1].trim();
+          r.texts.push([Date.parse(d.timestamp), `${cmd[1].startsWith('/') ? '' : '/'}${cmd[1]}${args ? ` ${args}` : ''}`.slice(0, PROMPT_MAX), d.uuid]);
+        }
         if (/^\s*<(local-command|command-name|command-message|bash-|task-notification|system-reminder)/.test(text)) break;
         r.images += blocks.filter((b) => b.type === 'image').length;
         r.prompts++;
+        if (!typedHere || d.isCompactSummary) break;
+        const typed = stripWrappers(text);
+        if (typed && !typed.startsWith('This session is being continued')) r.texts.push([Date.parse(d.timestamp), typed.slice(0, PROMPT_MAX), d.uuid]);
         break;
       }
       case 'assistant': {
@@ -116,7 +146,10 @@ async function parseFile(path) {
           r.webSearches += u.server_tool_use?.web_search_requests || 0;
         }
         for (const b of m.content || []) {
-          if (b.type === 'text') r.outChars += (b.text || '').length;
+          if (b.type === 'text') {
+            r.outChars += (b.text || '').length;
+            if (ABSOLUTELY_RIGHT.test(b.text || '') && !r.absolutelyRight.includes(id)) r.absolutelyRight.push(id);
+          }
           if (b.type !== 'tool_use') continue;
           const name = b.name || '?';
           const input = b.input || {};

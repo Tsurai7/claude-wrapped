@@ -4,6 +4,7 @@ import { buildTokens } from './tokens.mjs';
 import { buildGenres } from './genres.mjs';
 import { buildSongs, buildProjects } from './catalog.mjs';
 import { buildPersona } from './persona.mjs';
+import { buildExtras } from './extras.mjs';
 import { YEAR, top } from '../lib/util.mjs';
 import { config } from '../lib/config.mjs';
 import { T, lang, dateLabel } from '../lib/i18n.mjs';
@@ -26,6 +27,7 @@ export function buildWrapped({ history, transcripts, config: cfg, git, web, arti
   const songs = buildSongs({ history, transcripts, web, boilerplate });
   const projects = buildProjects({ activity, history, transcripts, git, web });
   const genres = buildGenres(songs.map((s) => ({ title: s.title, text: s.text, plays: s.plays })));
+  const extras = buildExtras({ history, transcripts, activity, tokens, git, projects });
   const persona = buildPersona({ history, activity, web, config: cfg, timeZone, utcOffsetH });
 
   // first name only: "Имя Фамилия" reads oddly in "Имя, это твой год с Claude"
@@ -163,6 +165,7 @@ export function buildWrapped({ history, transcripts, config: cfg, git, web, arti
       firstStart: cfg?.claudeCode?.firstStartTime || null,
       terminal: cfg?.claudeCode?.terminal || null,
     },
+    ...extras, // receipts, toolbox, personality, spend
     twin: persona.twin,
     persona: { peakHour: persona.peakHour, peakTime: persona.peakTime, usually: persona.usually, nightShare: persona.nightShare },
   };

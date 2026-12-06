@@ -28,7 +28,13 @@ const LANG = opt('lang', null);
 const ONLY = opt('only', '').split(',').filter(Boolean);
 const [W, H] = opt('size', '390x844').split('x').map(Number);
 const FAST = argv.includes('--fast');
-const OUT = join(ROOT, opt('out', '.shots'));
+const OUT_NAME = opt('out', '.shots');
+// OUT is wiped before every run: only .shots* folders, and the committed preview/ only from the demos
+if (!/^(\.shots[\w-]*|preview(\/en)?)$/.test(OUT_NAME) || (OUT_NAME.startsWith('preview') && !/^sample/.test(DATA || ''))) {
+  console.error(say(`--out: только .shots, .shots-<имя> или preview (с --data sample…), не «${OUT_NAME}»`, `--out: only .shots, .shots-<name> or preview (with --data sample…), not "${OUT_NAME}"`));
+  process.exit(1);
+}
+const OUT = join(ROOT, OUT_NAME);
 const PORT = 5200 + Math.floor(Math.random() * 600);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 

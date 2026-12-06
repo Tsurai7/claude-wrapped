@@ -144,7 +144,9 @@ for (const s of sessions) for (const ms of s.times) {
 minuteOfDay[21 * 60 + 47] += Math.round(prompts * 0.004);
 
 const history = useCode ? {
-  prompts, chars: prompts * 236, polite: Math.round(prompts * 0.012), sorry: 9, questions: Math.round(prompts * 0.18), pasted: 140, images: 260,
+  prompts, chars: prompts * 236, polite: Math.round(prompts * 0.012), sorry: 9,
+  // the receipts (no rnd() here or below: that would shift every random value after it)
+  please: Math.round(prompts * 0.03), thanks: Math.round(prompts * 0.02), pushback: Math.round(prompts * 0.015), wow: Math.round(prompts * 0.008), caps: 6, questions: Math.round(prompts * 0.18), pasted: 140, images: 260,
   hour, minuteOfDay, weekday: Array(7).fill(Math.round(prompts / 7)), daily: {}, projects: {},
   slashCommands: { '/usage': 418, '/clear': 362, '/resume': 97, '/model': 58, '/compact': 41 },
   topWords: WORDS.map(([w, n]) => [w, Math.round(n * prompts / 6000)]),
@@ -165,6 +167,11 @@ const transcripts = sessions.filter((s) => s.times[0] >= recent).map((s) => {
   return {
     session: s.id, sub: false, cwd: s.project, title: s.firstText, start: s.times[0], end: s.times.at(-1),
     minutes: s.times.map((ms) => Math.floor(ms / MIN)), prompts: n, tokens, cost, linesAdded: n * 38, models: { [main]: n },
+    // the toolbox, the receipts and the personality
+    tools: { Read: n * 9, Edit: n * 6, Bash: n * 5, Grep: n * 3, Write: n, Agent: Math.ceil(n / 6) },
+    agents: { Explore: Math.ceil(n / 6) }, mcp: n > 20 ? { 'chrome-devtools': 3 } : {}, exts: { ts: n * 4, tsx: n * 2, css: n, md: 1 },
+    interrupts: Array.from({ length: Math.floor(n / 9) }, (_, i) => `${s.id}-i${i}`),
+    absolutelyRight: Array.from({ length: Math.floor(n / 7) }, (_, i) => `${s.id}-r${i}`),
   };
 });
 

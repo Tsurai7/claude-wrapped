@@ -100,3 +100,15 @@ function words and filler), paths, links and sentences repeated 8+ times (templa
 
 **Usage**: number of `/usage`, `/clear`, `/resume`, `/model` commands; weeks in which the
 weekly limit hit 100% (Claude Desktop samples).
+
+## Prompts from transcripts (this fork)
+
+Claude Desktop sessions barely reach `~/.claude/history.jsonl`. `collectHistory` therefore
+also reads the typed prompts that `claude-code-transcripts.mjs` keeps per main session
+(slash commands as `/name args`, attachment and IDE wrappers stripped, at most 4000
+characters each), for every session that history.jsonl does not have. Turns written by a
+program (`origin`/`turnOrigin` other than human, sidechains) are skipped, and a resumed
+session's copies of earlier prompts count once (by message uuid). Projects in
+`hideProjects` still count in the totals; their texts never reach the screens. The cache
+`data/raw/.cache/transcripts.json` therefore holds prompt texts: it is git-ignored, never
+served and written owner-only (0600).

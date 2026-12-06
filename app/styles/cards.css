@@ -170,7 +170,7 @@
 .mini-stats b { font-family: var(--font-display); font-feature-settings: 'ss01'; font-weight: 700; font-size: 6cqw; color: var(--cyan); }
 .mini-stats span { font-size: 3.1cqw; color: var(--muted); }
 
-.mantra { display: flex; flex-direction: column; align-items: center; }
+.mantra { display: flex; flex-direction: column; align-items: center; width: 100%; text-align: center; }
 .mantra-text { font-family: var(--font-display); font-feature-settings: 'ss01'; font-weight: 700; font-size: 7cqw; line-height: 1.15; color: var(--lilac); margin-top: 5cqw; text-wrap: balance; letter-spacing: -.02em; }
 .mantra-text span { display: inline-block; white-space: pre; }
 .mantra-times {
@@ -197,7 +197,7 @@
 .lineup { width: 100%; display: flex; flex-direction: column; gap: 4cqw; }
 .lineup .label { margin-bottom: 3cqw; }
 .bar-row { display: grid; grid-template-columns: 30cqw 1fr 11cqw; align-items: center; gap: 2.4cqw; text-align: left; }
-.bar-name { font-family: var(--font-display); font-feature-settings: 'ss01'; font-weight: 700; font-size: 3.6cqw; }
+.bar-name { font-family: var(--font-display); font-feature-settings: 'ss01'; font-weight: 700; font-size: 3.6cqw; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bar-track { height: 3.4cqw; border-radius: 99px; background: rgba(246, 196, 83, .15); overflow: hidden; }
 .bar-fill { height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, var(--gold), var(--coral)); transition: width 1.1s var(--ease-out); }
 .bar-row.grow .bar-fill { width: var(--w); }
@@ -260,3 +260,15 @@
 .party .pill-btn svg { width: 4.6cqw; height: 4.6cqw; }
 
 .diff-unit { font-family: var(--font-body); font-size: 3.6cqw; color: rgba(255, 255, 255, .78); align-self: flex-end; margin-bottom: 1.2cqw; }
+
+/* ---- receipts, toolbox, personality (ported insights) ------------------------- */
+.receipts-grid b { color: var(--coral); }
+.receipts-grid div { border-top-color: rgba(255, 140, 120, .3); }
+.toolbox .bar-fill { background: linear-gradient(90deg, var(--mint), var(--cyan)); }
+.toolbox .bar-track { background: rgba(159, 242, 200, .15); }
+.toolbox .bar-val { color: var(--mint); }
+.persona-name { margin: 3cqw 0; }
+.persona-code { grid-template-columns: repeat(4, 1fr); gap: 3cqw; }
+.persona-code b { color: var(--lilac); font-size: 9cqw; }
+.persona-code div { border-top-color: rgba(200, 170, 255, .35); align-items: center; text-align: center; }
+.persona-runner { margin-top: 6cqw; opacity: .8; }

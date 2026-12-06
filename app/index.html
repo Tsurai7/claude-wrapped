@@ -20,7 +20,7 @@
 <body>
   <main class="app" aria-label="Claude Wrapped 2026"></main>
   <!-- "gooey" merge for the twin avatars: blur, then a hard alpha threshold -->
-  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <svg class="svg-defs" width="0" height="0" aria-hidden="true">
     <filter id="goo"><feGaussianBlur in="SourceGraphic" stdDeviation="10" result="b"/>
       <feColorMatrix in="b" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -9" result="g"/>
       <feComposite in="SourceGraphic" in2="g" operator="atop"/></filter>

@@ -8,7 +8,7 @@
     "node": ">=22"
   },
   "scripts": {
-    "start": "npm run collect && npm run serve",
+    "start": "npm run collect && node scripts/serve.mjs --open",
     "collect": "node collector/index.mjs",
     "collect:fast": "node collector/index.mjs --no-git",
     "collect:fresh": "node collector/index.mjs --fresh",

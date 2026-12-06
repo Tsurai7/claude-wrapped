@@ -77,6 +77,9 @@ for (const t of d.genres?.top?.[0]?.tracks || []) show(say('пример тем�
 if (d.words?.mantra) show(say(`фраза года ×${d.words.mantra.n}`, `phrase of the year ×${d.words.mantra.n}`), d.words.mantra.text);
 if (d.words?.wordOfYear) show(say('слово года', 'word of the year'), d.words.wordOfYear.word);
 if (d.projects?.rest?.length) show(say('ещё проекты', 'more projects'), d.projects.rest.slice(0, 6).join(', '));
+const tb = d.toolbox || {};
+const tbNames = [tb.agentTypes?.[0]?.name, tb.mcp?.[0]?.name].filter(Boolean);
+if (tbNames.length) show(say('инструменты (субагент, MCP-сервер)', 'toolbox (subagent, MCP server)'), tbNames.join(', '));
 if (d.artifacts?.titles?.length) show(say('артефакты (бегущие строки)', 'artifacts (scrolling rows)'), d.artifacts.titles.join(' · '));
 // the top bar's "now playing" cycles through the first 40 session titles; the cover wall shows 120 as pictures
 const bar = (d.songs?.grid || []).slice(0, 40).filter((t) => !(d.songs.top5 || []).some((s) => s.title === t));
@@ -84,7 +87,7 @@ if (bar.length) console.log(say(`    в верхней панели «сейча
 for (const t of bar) if (BOILER.test(t)) warn.push(say(`В верхней панели будет «${t.slice(0, 50)}»: похоже на служебный текст.`, `The top bar will show “${t.slice(0, 50)}”: it looks like boilerplate.`));
 
 const stories = storyList(d).map((s) => s.id);
-const ALL = ['home', 'intro', 'opener', 'minutes-intro', 'minutes', 'age-intro', 'age', 'genres-intro', 'genres', 'songs-intro', 'countdown-3', 'countdown-2', 'top-song', 'top-songs', 'artists-intro', 'pack', 'top-artists', 'tokens', 'cost', 'usage', 'mantra', 'commits', 'artifacts', 'lineup', 'twin-intro', 'twin', 'twin-connect', 'outro', 'summary', 'party'];
+const ALL = ['home', 'intro', 'opener', 'minutes-intro', 'minutes', 'age-intro', 'age', 'genres-intro', 'genres', 'songs-intro', 'countdown-3', 'countdown-2', 'top-song', 'top-songs', 'artists-intro', 'pack', 'top-artists', 'tokens', 'cost', 'usage', 'mantra', 'receipts', 'commits', 'artifacts', 'lineup', 'toolbox', 'twin-intro', 'twin', 'twin-connect', 'persona-intro', 'persona', 'outro', 'summary', 'party'];
 const skipped = ALL.filter((id) => !stories.includes(id));
 console.log(say(`\nЭкранов: ${stories.length}${skipped.length ? ` (выпали из-за нехватки данных: ${skipped.join(', ')})` : ''}`, `\nScreens: ${stories.length}${skipped.length ? ` (dropped for lack of data: ${skipped.join(', ')})` : ''}`));
 

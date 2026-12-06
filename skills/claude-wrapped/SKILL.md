@@ -49,7 +49,7 @@ start with `~`:
 
 | Field | When |
 |---|---|
-| `lang` | `"en"` or `"ru"`: the language of the whole Wrapped. Default: the system language (a Russian system → `ru`, otherwise `en`). Set it when the user wants the other one or writes to you in the other one. |
+| `lang` | `"en"` or `"ru"`: the language of the whole Wrapped. Default: the system language (a Russian system → `ru`, otherwise `en`). Set it only when the user asks for the other language. The language they write to you in is not a request: someone on an English system who chats in Russian still gets English unless they ask. |
 | `gender` | Russian only: `"f"` switches the texts to «ты работала, написала». Ask the user; never guess from a name. Default `"m"`. English needs no gender: don't ask. |
 | `name` | The greeting uses the account's first name. Set it if that name is missing or not what the user goes by. |
 | `gitRoots` | Repositories live elsewhere. |

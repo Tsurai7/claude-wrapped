@@ -9,6 +9,32 @@
 
 > **Это форк** [tipsai/claude-wrapped-2026](https://github.com/tipsai/claude-wrapped-2026) с доработками для **Claude Desktop**. Что изменено, описано в разделе [«Что нового в форке»](#что-нового-в-форке).
 
+## Установка одной командой (без Node, git и npm)
+
+macOS или Linux, в терминале:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Tsurai7/claude-wrapped/main/install.sh | sh
+```
+
+Windows, в PowerShell:
+
+```powershell
+irm https://raw.githubusercontent.com/Tsurai7/claude-wrapped/main/install.ps1 | iex
+```
+
+Скрипт сам выберет сборку под твою систему и процессор, сверит её SHA-256 и положит `claude-wrapped` в PATH (`~/.local/bin` на macOS и Linux, `%LOCALAPPDATA%\claude-wrapped` на Windows). Потом открой новый терминал и запусти:
+
+```bash
+claude-wrapped
+```
+
+Программа соберёт данные и откроет браузер. `claude-wrapped phone` вдобавок покажет QR-код для телефона в той же Wi-Fi (см. [«Открыть на телефоне»](#открыть-на-телефоне)). Твои данные и `wrapped.config.json` лежат в `~/.claude-wrapped`. Чтобы удалить всё, удали `claude-wrapped` из папки выше и папку `~/.claude-wrapped`.
+
+- Файл весит около 100 МБ: внутри свой JavaScript-рантайм.
+- Он не подписан. Через скрипт запускается как есть; если скачать его со страницы релиза в браузере, macOS Gatekeeper его заблокирует, а Windows SmartScreen предупредит.
+- На Linux нужен glibc (Alpine и другие системы на musl не поддерживаются).
+
 ## Запуск по шагам (для Claude Desktop, опыт программирования не нужен)
 
 **Что понадобится:** Mac, Windows или Linux; приложение Claude Desktop со вкладкой **Code** (или Claude Code в терминале); **Node.js 22 или новее**. Устанавливать npm-пакеты не нужно, их здесь нет.

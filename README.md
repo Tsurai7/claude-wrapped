@@ -9,6 +9,32 @@ It is a local, mobile-first web app: it runs on your computer and your data neve
 
 > **This is a fork** of [tipsai/claude-wrapped-2026](https://github.com/tipsai/claude-wrapped-2026) with fixes for **Claude Desktop**. See [What's new in this fork](#whats-new-in-this-fork).
 
+## Install in one command (no Node, git or npm)
+
+macOS or Linux, in Terminal:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Tsurai7/claude-wrapped/main/install.sh | sh
+```
+
+Windows, in PowerShell:
+
+```powershell
+irm https://raw.githubusercontent.com/Tsurai7/claude-wrapped/main/install.ps1 | iex
+```
+
+The script picks the build for your system and processor, checks its SHA-256 sum and puts `claude-wrapped` on your PATH (`~/.local/bin` on macOS and Linux, `%LOCALAPPDATA%\claude-wrapped` on Windows). Then open a new terminal and run:
+
+```bash
+claude-wrapped
+```
+
+It collects your data and opens the browser. `claude-wrapped phone` also prints a QR code for your phone on the same Wi-Fi (see [Open it on your phone](#open-it-on-your-phone)). Your data and `wrapped.config.json` live in `~/.claude-wrapped`. To remove everything, delete `claude-wrapped` from the folder above and `~/.claude-wrapped`.
+
+- The file is about 100 MB: it carries its own JavaScript runtime.
+- It isn't signed. Installed with the script it runs as is; downloaded from the release page in a browser, macOS Gatekeeper blocks it and Windows SmartScreen warns.
+- Linux needs glibc (Alpine and other musl systems aren't supported).
+
 ## Step by step (Claude Desktop, no coding experience needed)
 
 **You need:** a Mac, Windows or Linux computer; the Claude Desktop app with the **Code** tab (or Claude Code in a terminal); **Node.js 22 or newer**. There are no npm packages to install.

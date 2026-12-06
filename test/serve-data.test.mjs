@@ -6,7 +6,7 @@
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { mkdtempSync, mkdirSync, writeFileSync, symlinkSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, symlinkSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 
@@ -14,11 +14,15 @@ const real = mkdtempSync(join(tmpdir(), 'wrapped-home-'));
 mkdirSync(join(real, 'data', 'raw'), { recursive: true });
 writeFileSync(join(real, 'data', 'wrapped.json'), JSON.stringify({ meta: { own: true } }));
 writeFileSync(join(real, 'data', 'raw', 'claude-web.json'), '{}');
-const link = join(mkdtempSync(join(tmpdir(), 'wrapped-link-')), 'home');
-symlinkSync(real, link, 'dir');
+const linkDir = mkdtempSync(join(tmpdir(), 'wrapped-link-'));
+const link = join(linkDir, 'home');
+symlinkSync(real, link, process.platform === 'win32' ? 'junction' : 'dir'); // a dir symlink needs admin rights on Windows
+after(() => { rmSync(real, { recursive: true, force: true }); rmSync(linkDir, { recursive: true, force: true }); });
 
 const PORT = String(5400 + Math.floor(Math.random() * 500));
-const server = spawn(process.execPath, ['scripts/serve.mjs'], { env: { ...process.env, PORT, WRAPPED_HOME: link, WRAPPED_LANG: 'en' } });
+const env = { ...process.env, PORT, WRAPPED_HOME: link, WRAPPED_LANG: 'en' };
+delete env.HOST;
+const server = spawn(process.execPath, ['scripts/serve.mjs'], { env });
 after(() => server.kill());
 await new Promise((resolve, reject) => {
   server.stdout.on('data', (d) => String(d).includes('Claude Wrapped →') && resolve());

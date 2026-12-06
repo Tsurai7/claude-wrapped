@@ -137,7 +137,8 @@ export function qrTerminal(text) {
   return rows.join('\n');
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+// not in the Bun binary, where every module's URL is the entry's
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href && !process.env.WRAPPED_APP) {
   const assert = (await import('node:assert')).strict;
   // every block's codewords + EC must be a Reed–Solomon codeword: zero syndromes
   for (const len of [10, 60, 134]) {

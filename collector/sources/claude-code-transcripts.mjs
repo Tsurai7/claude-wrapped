@@ -194,8 +194,7 @@ async function parseAll(todo, done) {
     for (const [path] of todo) done(path, await parseFile(path));
     return;
   }
-  // nice 10 for the rest of `npm run collect`, git children included (it cannot be raised back
-  // without root); the server that `npm start` runs next is a separate process at normal priority
+  // nice 10 for the rest of this process, git children included (it can't be raised back without root)
   try { setPriority(10); } catch {}
   const queue = todo.slice().sort((a, b) => b[1] - a[1]).map(([path]) => path);
   await Promise.all(Array.from({ length: workers }, () => new Promise((resolve, reject) => {

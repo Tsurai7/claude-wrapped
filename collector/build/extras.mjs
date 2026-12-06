@@ -120,7 +120,8 @@ export function buildExtras({ history, transcripts, activity, tokens, git, proje
 }
 
 // node collector/build/extras.mjs: the smallest check that the scoring holds together.
-if (fileURLToPath(import.meta.url) === process.argv[1]) {
+// in the Bun binary every module's URL is the entry's, so this would run on every start
+if (fileURLToPath(import.meta.url) === process.argv[1] && !process.env.WRAPPED_APP) {
   const hour = Array(24).fill(0); hour[23] = 50; hour[14] = 10;
   const t = { sub: false, tools: { Edit: 90, Read: 10, Agent: 30 }, agents: { Explore: 30 }, mcp: {}, exts: { ts: 5, foo: 9 }, minutes: Array(40).fill(0), interrupts: ['u1', 'u2'], absolutelyRight: ['m1', 'm2', 'm3'] };
   const x = buildExtras({

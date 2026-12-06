@@ -3,14 +3,15 @@
 // different order on different file systems and runtimes (Node and Bun disagreed on the same
 // Mac), so without a fixed order the same history gave different minutes, sessions and topics.
 // Target state: transcripts come back in path order, whatever order readdir returns.
-import { test } from 'node:test';
+import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire, syncBuiltinESMExports } from 'node:module';
-import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 
 const home = mkdtempSync(join(tmpdir(), 'wrapped-order-'));
+after(() => rmSync(home, { recursive: true, force: true }));
 const dir = join(home, '.claude', 'projects', '-work-app');
 mkdirSync(dir, { recursive: true });
 for (const [i, name] of ['a', 'b', 'c'].entries()) {

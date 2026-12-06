@@ -4,7 +4,7 @@ import { h } from '../core/dom.js';
 import { reveal, hide, wait, stagger, animate, EASE_CSS } from '../core/anim.js';
 import { layer } from '../gl/background.js';
 import { tr } from '../i18n/index.js';
-import { statement } from './templates.js';
+import { statement, fitHero } from './templates.js';
 
 const has = (d) => !!d.personality?.key;
 
@@ -26,6 +26,8 @@ export const persona = {
     const p = data.personality;
     const l = h('p.label.c-lilac', tr('persona.label'));
     const name = h('h2.display.c-lilac.persona-name', tr(`persona.name.${p.key}`));
+    // sized by the longest word: «Исследователь» or "The Speedrunner" must not run off the screen
+    fitHero(name, name.textContent.split(' ').reduce((a, b) => (b.length > a.length ? b : a)), 13);
     const tag = h('p.sub.c-lilac', tr(`persona.tag.${p.key}`));
     const code = h('div.mini-stats.persona-code',
       p.code.split('').map((c) => h('div', h('b', c), h('span', tr(`persona.letter.${c}`)))));

@@ -1,4 +1,4 @@
-import { readFile, writeFile, mkdir, stat } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, stat, chmod } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { homedir } from 'node:os';
@@ -18,9 +18,11 @@ export async function readJSON(path, fallback = null) {
   }
 }
 
+// Owner-only: these files hold prompt texts, which ~/.claude also keeps owner-only.
 export async function writeJSON(path, value, pretty = true) {
-  await mkdir(dirname(path), { recursive: true });
-  await writeFile(path, JSON.stringify(value, null, pretty ? 1 : 0));
+  await mkdir(dirname(path), { recursive: true, mode: 0o700 });
+  await writeFile(path, JSON.stringify(value, null, pretty ? 1 : 0), { mode: 0o600 });
+  await chmod(path, 0o600); // mode above applies only to a new file
 }
 
 export async function exists(path) {

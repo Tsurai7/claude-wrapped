@@ -32,12 +32,14 @@ things something anything everything nothing okay yes thanks thank hey hello add
 const POLITE = /(спасиб|благодар|thank|thx|пожалуйста|please)/i;
 const SORRY = /(извини|прости|sorry)/i;
 // "The receipts" (the idea comes from nateherkai/claude-wrapped), in both languages.
+// Whole words only: JS \b knows only ASCII letters, so «рубля» would count as a swear.
+const words = (src) => new RegExp(`(?<!\\p{L})(?:${src})(?!\\p{L})`, 'iu');
 const RECEIPTS = {
-  please: /\b(please|pls|plz)\b|пожалуйста|пжл/i,
-  thanks: /\b(thank you|thanks|thx|ty)\b|спасиб|благодар/i,
-  swears: /\b(wtf|wth|ffs|fuck\w*|shit\w*|damn\w*|bruh)\b|бля|хрен|ёпт|пиздец|нахер|черт возьми/i,
-  pushback: /\b(that'?s wrong|still (not|broken|doesn'?t|isn'?t)|not what i (asked|wanted)|doesn'?t work|try again|you broke|nope)\b|не работает|опять не|всё ещё не|все еще не|не то|ты сломал|я же просил/i,
-  wow: /\b(wow|amazing|incredible|perfect|love it|nailed it|awesome)\b|круто|огонь|идеально|супер|кайф|отлично/i,
+  please: words('please|pls|plz|пожалуйста|пжл'),
+  thanks: words('thank you|thanks|thx|спасиб\\p{L}*|благодар\\p{L}*'),
+  swears: words('wtf|wth|ffs|fuck\\p{L}*|shit\\p{L}*|damn\\p{L}*|bruh|бля\\p{L}*|хрен\\p{L}*|ёпт\\p{L}*|пиздец|нахер|ч[её]рт возьми'),
+  pushback: words("that['’]?s wrong|still (?:not|broken|doesn['’]?t|isn['’]?t)|not what i (?:asked|wanted)|doesn['’]?t work|try again|you broke|nope|не работает|опять не|вс[её] ещ[её] не|не то|ты сломал|я же просил"),
+  wow: words('wow|amazing|incredible|perfect|love it|nailed it|awesome|круто|огонь|идеально|супер|кайф|отлично'),
 };
 
 /** Prompt text without the placeholders Claude Code inserts for pastes and images. */
@@ -45,6 +47,7 @@ const clean = (t) =>
   t
     .replace(/\[(Pasted text|Image|Pasted image)[^\]]*\]/gi, ' ')
     .replace(/https?:\/\/\S+/g, ' ')
+    .replace(/\S+@\S+\.\w+/g, ' ')
     .replace(/['"]?(~|\/Users|\/private|\/tmp|\.)?\/[^\s'"]+['"]?/g, ' ')
     .replace(/['"]?([A-Za-z]:|%\w+%)\\[^\s'"]*['"]?/g, ' ')
     .replace(/\s+/g, ' ')
@@ -52,19 +55,18 @@ const clean = (t) =>
 const sentences = (t) => t.split(/(?<=[.!?…])\s+|\n+/).map((s) => s.trim()).filter((s) => s.length >= 12 && s.length <= 140);
 const norm = (s) => s.toLowerCase().replace(/[«»"'`]/g, '').replace(/\s+/g, ' ').replace(/[.!?…]+$/, '');
 
-/** Lines of history.jsonl, then `extra` (prompts of sessions history.jsonl never saw). */
+/** [entry, hidden] for history.jsonl, then `extra` (prompts of sessions history.jsonl never saw). */
 async function* entries(extra) {
   const known = new Set();
   try {
     for await (const line of lines(HISTORY)) {
       const d = tryParse(line);
-      if (d) { known.add(d.sessionId); if (!isHiddenProject(d.project)) yield d; }
+      if (d) { if (d.sessionId) known.add(d.sessionId); yield [d, isHiddenProject(d.project)]; }
     }
   } catch (e) {
     if (e.code !== 'ENOENT') throw e;
   }
-  // hideProjects also keeps a project's prompts out of the phrase and the word of the year
-  for (const d of extra) if (!known.has(d.sessionId) && !isHiddenProject(d.project)) yield d;
+  for (const d of extra) if (!known.has(d.sessionId)) yield [d, isHiddenProject(d.project)];
 }
 
 export async function collectHistory(extra = []) {
@@ -82,7 +84,7 @@ export async function collectHistory(extra = []) {
     longest: null, first: null, last: null,
   };
 
-  for await (const d of entries(extra)) {
+  for await (const [d, hidden] of entries(extra)) {
     if (!d?.timestamp || new Date(d.timestamp).getFullYear() !== YEAR) continue;
     const raw = String(d.display || '');
     if (raw.startsWith('/')) { bump(slash, raw.split(/\s/)[0]); continue; }
@@ -109,15 +111,17 @@ export async function collectHistory(extra = []) {
     bump(daily, t.toLocaleDateString('sv'));
     bump(projects, d.project);
 
+    const sid = d.sessionId || `${d.project}:${t.toLocaleDateString('sv')}`;
+    let s = sessions.get(sid);
+    if (!s) sessions.set(sid, (s = { id: sid, project: d.project, firstText: hidden ? '' : text.slice(0, 200), times: [] }));
+    s.times.push(d.timestamp);
+
+    // hideProjects: a hidden project's prompts still count, its texts never reach the screens
+    if (hidden) continue;
     const item = { at: t.toISOString(), project: d.project, text: text.slice(0, 240) };
     if (!r.longest || raw.length > r.longest.chars) r.longest = { ...item, chars: raw.length, text: text.slice(0, 120) };
     if (!r.first || t < new Date(r.first.at)) r.first = item;
     if (!r.last || t > new Date(r.last.at)) r.last = item;
-
-    const sid = d.sessionId || `${d.project}:${t.toLocaleDateString('sv')}`;
-    let s = sessions.get(sid);
-    if (!s) sessions.set(sid, (s = { id: sid, project: d.project, firstText: text.slice(0, 200), times: [] }));
-    s.times.push(d.timestamp);
 
     for (const sen of new Set(sentences(text))) {
       const k = norm(sen);

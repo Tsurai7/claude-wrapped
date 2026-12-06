@@ -9,7 +9,7 @@ import { collectHistory } from './sources/claude-code-history.mjs';
 import { collectLocalConfig } from './sources/local-config.mjs';
 import { collectGit } from './sources/git.mjs';
 import { buildWrapped } from './build/wrapped.mjs';
-import { DATA, RAW, HOME, YEAR, readJSON, writeJSON, exists, log } from './lib/util.mjs';
+import { ROOT, DATA, RAW, HOME, YEAR, readJSON, writeJSON, exists, log } from './lib/util.mjs';
 import { say } from './lib/i18n.mjs';
 
 const args = new Set(process.argv.slice(2));
@@ -30,9 +30,12 @@ const step = async (label, fn) => {
 const [[history, transcripts], config, git] = await Promise.all([
   (async () => {
     const transcripts = await step('Claude Code transcripts', () => collectTranscripts({ fresh: args.has('--fresh') }));
-    // Prompts of sessions that history.jsonl missed (desktop app, SDK), in its shape.
-    const extra = (transcripts || []).filter((t) => !t.sub).flatMap((t) =>
-      t.texts.map(([timestamp, display]) => ({ display, timestamp, project: t.cwd, sessionId: t.session })));
+    // Prompts of sessions that history.jsonl missed (desktop app, SDK), in its shape. A resumed
+    // session's file repeats the prompts it continues: oldest session first, each uuid once.
+    const seen = new Set();
+    const extra = (transcripts || []).filter((t) => !t.sub).sort((a, b) => a.start - b.start).flatMap((t) =>
+      (t.texts || []).filter(([, , id]) => !id || (!seen.has(id) && seen.add(id)))
+        .map(([timestamp, display]) => ({ display, timestamp, project: t.cwd, sessionId: t.session })));
     return [await step('Claude Code history', () => collectHistory(extra)), transcripts];
   })(),
   step('local config', collectLocalConfig),
@@ -50,7 +53,10 @@ async function adoptDownload() {
     if (!best || s.mtimeMs > best.mtimeMs) best = { f, mtimeMs: s.mtimeMs };
   }
   const current = (await exists(target)) ? (await stat(target)).mtimeMs : 0;
-  if (best && best.mtimeMs > current) {
+  // only a download made after `npm run claude-ai`: any website can drop a claude-web.json there
+  const snippet = join(ROOT, '.tmp', 'claude-ai-console.js');
+  const since = (await exists(snippet)) ? (await stat(snippet)).mtimeMs : Infinity;
+  if (best && best.mtimeMs > Math.max(current, since)) {
     await mkdir(RAW, { recursive: true });
     await copyFile(join(dir, best.f), target);
     log(say(`claude.ai export: взят ~/Downloads/${best.f}`, `claude.ai export: took ~/Downloads/${best.f}`));

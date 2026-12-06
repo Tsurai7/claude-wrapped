@@ -118,3 +118,6 @@ img, svg, a { -webkit-user-drag: none; user-drag: none; -webkit-touch-callout: n
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+/* index.html: the SVG filter defs take no space (no inline style: the CSP forbids it) */
+.svg-defs { position: absolute; }

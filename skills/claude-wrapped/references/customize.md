@@ -22,7 +22,7 @@ collector/
 app/
   index.html, styles/          base (tokens, phone frame), chrome (top bar, progress), home, stories, cards
   js/main.js                   data → background → music → player
-  js/core/player.js            story stack: swipe/wheel/keys, progress, "Дальше", CTA
+  js/core/player.js            story stack: swipe/wheel/keys, progress, "Next", CTA
   js/core/anim.js              reveal / blurIn / stagger / countUp / tween, all abortable
   js/core/music.js             generative track on Web Audio, a mood per story
   js/core/format.js            numbers and dates (ru-RU / en-US), plural() / pluralEn(), g() for verb gender
@@ -42,7 +42,7 @@ An object; `app/js/stories/index.js` lists them in order.
 | `id` | anchor in the address (`#pack`), also used by `wrapped.goTo(id)` |
 | `layer(data)` | background: `layer(scene, palette, { params, amount, fx })`; scenes `none arcs blobs ribbon portal haze globe`; `fx: 0` removes grain and vignette |
 | `mood` | music `{ energy 0..1, prog }`, applied from the next bar |
-| `duration` | progress bar length in ms; "Дальше" and `cta` appear after it |
+| `duration` | progress bar length in ms; "Next" and `cta` appear after it |
 | `autoNext` | the last animation leads into the next story; the player opens it without a slide |
 | `chrome` | `'none'` hides the top bar and progress (start screen) |
 | `track` | `false` shows the logo in the top bar instead of "now playing" |

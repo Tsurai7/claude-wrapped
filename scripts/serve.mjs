@@ -3,7 +3,7 @@
 // (/app) can read /data/wrapped.json. Binds to 127.0.0.1 unless HOST says otherwise.
 import http from 'node:http';
 import { createReadStream } from 'node:fs';
-import { stat } from 'node:fs/promises';
+import { stat, realpath } from 'node:fs/promises';
 import { join, extname, normalize, dirname, basename, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFile } from 'node:child_process';
@@ -19,23 +19,31 @@ const TYPES = {
   '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.png': 'image/png',
   '.woff2': 'font/woff2', '.mp4': 'video/mp4', '.webp': 'image/webp',
 };
+const CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; "
+  + "connect-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+const SECURITY = { 'content-security-policy': CSP, 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer', 'x-frame-options': 'DENY' };
+const APP = join(ROOT, 'app') + sep;
+// only the app and data/wrapped*.json are served (never data/raw or caches)
+const servable = (file) => file.startsWith(APP) || (dirname(file) === join(ROOT, 'data') && /^wrapped(\.[\w-]+)?\.json$/.test(basename(file)));
 
 http.createServer(async (req, res) => {
-  // DNS rebinding: a web page that points its own domain at 127.0.0.1 must not read wrapped.json.
-  const host = String(req.headers.host || '').replace(/:\d+$/, '');
-  if (HOST !== '0.0.0.0' && !['127.0.0.1', 'localhost', '[::1]'].includes(host)) { res.writeHead(403); return res.end('forbidden'); }
+  // DNS rebinding: a web page that points its own domain at this server must not read
+  // wrapped.json. That takes a domain name, so only localhost and bare IPs (a phone on the
+  // Wi-Fi opens the computer's IP) are let in, whatever HOST is.
+  let name = '';
+  try { name = new URL(`http://${req.headers.host}`).hostname; } catch {}
+  if (!(name === 'localhost' || /^\d+(\.\d+){3}$/.test(name) || name.startsWith('['))) { res.writeHead(403); return res.end('forbidden'); }
   let path;
   try { path = decodeURIComponent(new URL(req.url, 'http://x').pathname); } catch { res.writeHead(400); return res.end('bad request'); }
   if (path === '/') { res.writeHead(302, { location: '/app/' }); return res.end(); }
   if (path.endsWith('/')) path += 'index.html';
   const file = normalize(join(ROOT, path));
-  // only the app and data/wrapped*.json are served (never data/raw or caches)
-  const dataFile = dirname(file) === join(ROOT, 'data') && /^wrapped(\.[\w-]+)?\.json$/.test(basename(file));
-  if (!dataFile && !file.startsWith(join(ROOT, 'app') + sep)) { res.writeHead(404); return res.end('not found'); }
+  if (!servable(file)) { res.writeHead(404); return res.end('not found'); }
   try {
     const s = await stat(file);
-    if (!s.isFile()) throw new Error();
-    res.writeHead(200, { 'content-type': TYPES[extname(file)] || 'application/octet-stream', 'cache-control': 'no-cache' });
+    // a symlink inside app/ must not lead to data/raw
+    if (!s.isFile() || !servable(await realpath(file))) throw new Error();
+    res.writeHead(200, { 'content-type': TYPES[extname(file)] || 'application/octet-stream', 'cache-control': 'no-cache', ...SECURITY });
     createReadStream(file).pipe(res);
   } catch {
     res.writeHead(404);
@@ -45,7 +53,8 @@ http.createServer(async (req, res) => {
   console.log(`Claude Wrapped → http://${HOST === '0.0.0.0' ? say('<ip-этого-компьютера>', '<this-computer-ip>') : HOST}:${PORT}/app/`);
   // npm start passes --open: the browser opens by itself, nobody has to copy a link
   if (process.argv.includes('--open')) {
-    const url = `http://127.0.0.1:${PORT}/app/`;
+    const host = ['0.0.0.0', '::'].includes(HOST) ? '127.0.0.1' : HOST.includes(':') ? `[${HOST}]` : HOST;
+    const url = `http://${host}:${PORT}/app/`;
     const [cmd, args] = { darwin: ['open', [url]], win32: ['cmd', ['/c', 'start', '', url]] }[process.platform] || ['xdg-open', [url]];
     execFile(cmd, args, () => {});
   }

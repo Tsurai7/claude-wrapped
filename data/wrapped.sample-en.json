@@ -1912,6 +1912,90 @@
   "firstStart": "2025-03-14T18:20:00.000Z",
   "terminal": "Terminal"
  },
+ "receipts": {
+  "absolutelyRight": 145,
+  "interrupts": 101,
+  "please": 251,
+  "thanks": 167,
+  "sorry": 9,
+  "swears": 0,
+  "pushback": 125,
+  "caps": 6,
+  "wow": 67,
+  "questions": 1505
+ },
+ "toolbox": {
+  "calls": 29411,
+  "top": [
+   {
+    "name": "Read",
+    "n": 10944,
+    "share": 0.3721056747475434
+   },
+   {
+    "name": "Edit",
+    "n": 7296,
+    "share": 0.24807044983169563
+   },
+   {
+    "name": "Bash",
+    "n": 6080,
+    "share": 0.20672537485974635
+   },
+   {
+    "name": "Grep",
+    "n": 3648,
+    "share": 0.12403522491584781
+   },
+   {
+    "name": "Write",
+    "n": 1216,
+    "share": 0.041345074971949274
+   }
+  ],
+  "subagents": 227,
+  "agentTypes": [
+   {
+    "name": "Explore",
+    "n": 227
+   }
+  ],
+  "mcp": [
+   {
+    "name": "chrome-devtools",
+    "n": 54
+   }
+  ],
+  "langs": [
+   {
+    "name": "TypeScript",
+    "n": 7296
+   },
+   {
+    "name": "CSS",
+    "n": 1216
+   },
+   {
+    "name": "Markdown",
+    "n": 67
+   }
+  ]
+ },
+ "personality": {
+  "key": "delegator",
+  "runnerUp": "shipper",
+  "code": "BDOQ",
+  "traits": {
+   "build": 0.3684210526315789,
+   "night": 0.45582929435265335,
+   "delegate": 1,
+   "marathon": 0.1
+  }
+ },
+ "spend": {
+  "perActiveDay": 59.86,
+  "topPct": 3
+ },
  "twin": {
   "city": "Mexico City",
   "country": "Mexico",

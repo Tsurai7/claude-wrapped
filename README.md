@@ -21,6 +21,8 @@ It is a local, mobile-first web app: it runs on your computer and your data neve
 5. **Open** http://127.0.0.1:5174/app/ and press "Let's go" (that click also starts the sound). Swipe up or press ↓ / Space.
 6. **Before you share the summary card**, check it: it shows your project and session names.
 
+> **Safety.** Claude follows the instructions in this repository with access to your computer, so give it this link and not a copy you don't know. If it offers to read your claude.ai statistics by running a script in your logged-in claude.ai tab, or asks you to paste one into the browser console, that step is read-only and optional: say no if you are not sure.
+
 ### The same without an agent (3 commands)
 
 Open a terminal and run:
@@ -52,14 +54,14 @@ Create `wrapped.config.json` in the folder; every field is optional:
 }
 ```
 
-- `hideProjects` hides projects everywhere, including the phrase and the word of the year. Use it for folders where Claude runs automatically (scripts, batch runs, CI); otherwise their prompts become your "phrase of the year".
-- Claude Code deletes sessions older than 30 days by default. To keep a full year next time, add `"cleanupPeriodDays": 400` to `~/.claude/settings.json`.
+- `hideProjects` hides a project's name and texts everywhere: project cards, sessions, the toolbox, the phrase and the word of the year. Its activity still counts in the totals. Use it for folders where Claude runs automatically (scripts, batch runs, CI); otherwise their prompts become your "phrase of the year".
+- Claude Code deletes sessions older than 30 days by default. To keep a full year next time, add `"cleanupPeriodDays": 400` to `~/.claude/settings.json`. Note that this keeps full transcripts (including file contents and command output that Claude saw) on your disk for that long.
 
 ## What's new in this fork
 
 - **Works with Claude Desktop.** The original counted messages, sessions, topics and the phrase of the year only from `~/.claude/history.jsonl`. Claude Desktop sessions barely reach that file (the screens showed a handful of messages instead of thousands), so the screens came out empty. Prompts now come from the session transcripts, with attachment and IDE wrappers stripped.
-- **Four new screens** inspired by [nateherkai/claude-wrapped](https://github.com/nateherkai/claude-wrapped): the receipts (how often Claude said "You're absolutely right", your "please", "thanks", "that's wrong", Esc presses), Claude's toolbox (tools, subagents, MCP, languages), your Claude type (one of ten archetypes plus a four-letter code) and a top-X% estimate on the cost screen.
-- **A safer local server.** A website can no longer read your data through DNS rebinding while the server runs, and a malformed URL no longer crashes it.
+- **New screens** inspired by [nateherkai/claude-wrapped](https://github.com/nateherkai/claude-wrapped): the receipts (how often Claude said "You're absolutely right", your "please", "thanks", "that's wrong", Esc presses), Claude's toolbox (tools, subagents, MCP, languages), your Claude type (an intro plus one of ten archetypes with a four-letter code). The cost screen also gets a top-X% estimate.
+- **Safer by default.** A website can no longer read your data through DNS rebinding while the server runs, even on Wi-Fi; the app sends a strict Content-Security-Policy; a malformed URL no longer crashes the server. Files with your prompt texts are owner-only, and `git log` on the repos it scans can't be made to run a program.
 - `npm start` opens the browser by itself. A long "word of the year" now fits the screen.
 
 ## Preview

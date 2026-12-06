@@ -35,7 +35,7 @@ complaint; keep them when you change data, texts or layout.
 - Story transitions take 720 ms (outQuint). A swipe goes through past 18% of the
   height or on a fast flick; a short swipe snaps back.
 - The progress bar ends when the story's last animation ends (`duration` matches
-  `play()`); the "Дальше" button appears then.
+  `play()`); the "Next" button appears then.
 - Nothing jumps: an element that leaves fades out, an interrupted animation continues
   from where it is.
 
@@ -67,7 +67,7 @@ complaint; keep them when you change data, texts or layout.
 `npm run shots` (390×844), then `npm run shots -- --size 375x667`. After a change to the
 app, in both languages: `-- --data sample` and `-- --data sample-en`. Look at every frame:
 - no warnings in the output and no console errors;
-- every headline fully visible, nothing under the top bar or the "Дальше" button;
+- every headline fully visible, nothing under the top bar or the "Next" button;
 - counters show the final value, captions are complete;
 - project and session names fit (2 lines at most in lists);
 - the pack screen ends with card #1 face up and the caption under it;
@@ -75,5 +75,5 @@ app, in both languages: `-- --data sample` and `-- --data sample-en`. Look at ev
 
 Sound cannot be checked from screenshots. If you change `app/js/core/music.js`, measure
 the output: connect an `AnalyserNode` to the master gain and read the peak after
-«Поехали» (the first build measured about 0.19 on the intro pad and 0.66 with the full
+"Let's go" (the first build measured about 0.19 on the intro pad and 0.66 with the full
 beat, 0 when muted).

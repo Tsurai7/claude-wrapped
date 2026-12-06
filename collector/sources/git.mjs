@@ -31,7 +31,8 @@ async function repoStats(dir, seen) {
   const SEP = '\u001e';
   const { stdout } = await run(
     'git',
-    ['-C', dir, 'log', '--all', `--since=${YEAR}-01-01`, `--until=${YEAR + 1}-01-01`, `--format=${SEP}%H%x09%aI%x09%B`, '--shortstat'],
+    // a repo's own .git/config could make git run a program (gpg.program for signed commits)
+    ['-C', dir, 'log', '--no-show-signature', '--no-textconv', '--no-ext-diff', '--all', `--since=${YEAR}-01-01`, `--until=${YEAR + 1}-01-01`, `--format=${SEP}%H%x09%aI%x09%B`, '--shortstat'],
     { maxBuffer: 256 * 1024 * 1024 },
   ).catch(() => ({ stdout: '' }));
   const commits = stdout.split(SEP).filter(Boolean).map((chunk) => {

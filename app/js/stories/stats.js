@@ -299,7 +299,7 @@ export const toolbox = {
   layer: () => layer('none'),
   build({ data }) {
     const t = data.toolbox;
-    const l = h('p.label.c-mint', tr('toolbox.label', { n: num(t.calls) }));
+    const l = h('p.label.c-mint', tr('toolbox.label', { n: t.calls }));
     const bars = t.top.map((x) => h('div.bar-row',
       h('div.bar-name', x.name),
       h('div.bar-track', h('div.bar-fill', { style: { '--w': `${Math.max(2, x.share * 100)}%` } })),

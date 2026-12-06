@@ -5,7 +5,7 @@ year-in-review: ~30 vertical stories, WebGL backgrounds, generative music, proje
 cards, a shareable summary card. A Node collector reads the user's local Claude data
 and writes `data/wrapped.json`; a static ES-module app renders it.
 
-**When the user asks for their Wrapped (or opens this repo for the first time), follow
+**When the user asks for their Wrapped, follow
 [`skills/claude-wrapped/SKILL.md`](skills/claude-wrapped/SKILL.md) step by step.** It
 covers collecting, tuning, verifying and handing over.
 

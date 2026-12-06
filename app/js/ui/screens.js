@@ -17,9 +17,12 @@ export function screenNav({ stories, onGo }) {
   function open() {
     list.hidden = false;
     toggle.setAttribute('aria-expanded', 'true');
-    list.querySelector('[aria-current]')?.scrollIntoView({ block: 'center' });
+    const current = list.querySelector('[aria-current]');
+    current?.focus({ preventScroll: true });
+    current?.scrollIntoView({ block: 'center' });
   }
   function close() {
+    if (list.contains(document.activeElement)) toggle.focus(); // or focus falls to <body>
     list.hidden = true;
     toggle.setAttribute('aria-expanded', 'false');
   }
@@ -30,8 +33,12 @@ export function screenNav({ stories, onGo }) {
     get open() { return !list.hidden; },
     /** Marks the current screen; `visible` is false where the story hides its chrome (home). */
     set(i, visible) {
-      for (const [k, el] of [...marks.entries(), ...items.entries()]) el.toggleAttribute('aria-current', k === i);
+      for (const [k, el] of [...marks.entries(), ...items.entries()]) {
+        if (k === i) el.setAttribute('aria-current', 'step'); // an empty aria-current reads as false
+        else el.removeAttribute('aria-current');
+      }
       rail.classList.toggle('off', !visible);
+      rail.inert = !visible; // invisible marks stay out of the tab order
       if (!visible) close();
     },
   };

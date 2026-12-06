@@ -212,7 +212,8 @@ export function createPlayer({ root, stories, data, bg, music }) {
   }, { passive: false });
 
   window.addEventListener('keydown', (e) => {
-    if (nav.open || e.target.closest?.('.rail')) return; // keys belong to the screen list / rail then
+    if (nav.open) return; // keys belong to the screen list then
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.closest?.('button')) return; // a focused button handles them
     if (['ArrowDown', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); go(index + 1); }
     if (['ArrowUp', 'PageUp'].includes(e.key)) { e.preventDefault(); go(index - 1); }
     if (e.key === 'm' || e.key === 'ь') bar.setMuted(music.toggleMute());

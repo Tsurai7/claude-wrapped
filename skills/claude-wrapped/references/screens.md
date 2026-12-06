@@ -42,3 +42,14 @@ to `data/wrapped.json`.
 Screens 4–17 and 25–30 follow the structure of a music year-in-review (question, pause,
 answer; the countdown to #1; a pack of artist cards; a twin city; a final card). 18–24
 are specific to Claude.
+
+## Screens added in this fork
+
+Ported from nateherkai/claude-wrapped; data from `collector/build/extras.mjs`.
+
+| id | Shows | Data | Dropped when |
+|---|---|---|---|
+| `receipts` (after `mantra`) | how often Claude said "You're absolutely right", then up to six counters: «пожалуйста», «спасибо», «не работает», Esc, sorry, swears | `receipts.*` | no catchphrase and no counters |
+| `toolbox` (after `lineup`) | top 5 tools as bars, subagents, top MCP server, languages | `toolbox.*` | fewer than 2 tools |
+| `persona-intro`, `persona` (after `twin-connect`) | one of ten archetypes, its line, the four-letter code, the runner-up | `personality.*` | no personality |
+| (line on `cost`) | top-X% of Claude Code users by API spend per active day (estimate) | `spend.topPct` | no estimate |

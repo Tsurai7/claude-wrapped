@@ -60,6 +60,7 @@ export const cost = {
       : paid
         ? h('p.sub.c-gold', tr('cost.plan', { plan: u.plan, paid: usd(paid) }))
         : h('p.sub.c-gold', tr('cost.noPlan'));
+    if (data.spend?.topPct) c.append(h('br'), tr('cost.top', { pct: dec(data.spend.topPct, 0, 1) }));
     const coins = h('div.coins', Array.from({ length: 14 }, (_, i) => h('i', { style: { left: `${4 + ((i * 37) % 92)}%`, animationDelay: `${(i * 0.23) % 2.2}s` } }, '$')));
     hide(l, n, c, coins);
     const wrap = h('div.bignum.cost', coins, l, n, c);
@@ -247,11 +248,73 @@ export const lineup = {
     return wrap;
   },
   async play({ el, signal }) {
-    const x = el.querySelector('.lineup').refs;
+    const x = el.querySelector('.lineup').refs; // also plays the toolbox
     reveal(x.l, {}, signal);
     x.bars.forEach((b, i) => setTimeout(() => b.classList.add('grow'), 400 + i * 120));
     await stagger(x.bars, { gap: 120, y: 24, delay: 250 }, signal);
     await wait(700, signal);
     if (x.sk) await reveal(x.sk, { gap: 40 }, signal);
   },
+};
+
+// ---- from nateherkai/claude-wrapped: the receipts and Claude's toolbox -------------
+
+const RECEIPTS = ['please', 'thanks', 'pushback', 'interrupts', 'sorry', 'swears', 'wow', 'caps'];
+
+export const receipts = {
+  id: 'receipts',
+  skip: (d) => !(d.receipts?.absolutelyRight > 0) && RECEIPTS.every((k) => !(d.receipts?.[k] > 0)),
+  duration: 8500,
+  mood: { energy: 0.65, prog: 1 },
+  layer: () => layer('none'),
+  build({ data }) {
+    const r = data.receipts;
+    const l = h('p.label.c-coral', tr('receipts.label'));
+    const n = r.absolutelyRight ? h('div.hero-num.c-coral', '0') : null;
+    const unit = r.absolutelyRight ? h('p.tok-unit.c-coral', tr('receipts.right', { n: r.absolutelyRight })) : null;
+    const grid = h('div.mini-stats.receipts-grid',
+      RECEIPTS.filter((k) => r[k] > 0).slice(0, 6).map((k) => h('div', h('b', num(r[k])), h('span', tr(`receipts.${k}`, { n: r[k] })))));
+    hide(l, n, unit, grid.children);
+    const wrap = h('div.bignum.receipts', l, n, unit, grid);
+    wrap.refs = { l, n, unit, grid, v: r.absolutelyRight };
+    return wrap;
+  },
+  async play({ el, signal }) {
+    const x = el.querySelector('.receipts').refs;
+    reveal(x.l, {}, signal);
+    await wait(300, signal);
+    if (x.n) {
+      await countIn(x.n, x.v, { ms: 1400, format: num, signal });
+      await reveal(x.unit, {}, signal);
+    }
+    await stagger(x.grid.children, { gap: 110, y: 20 }, signal);
+  },
+};
+
+export const toolbox = {
+  id: 'toolbox',
+  skip: (d) => !(d.toolbox?.top?.length >= 2),
+  duration: 8000,
+  mood: { energy: 0.8, prog: 2 },
+  layer: () => layer('none'),
+  build({ data }) {
+    const t = data.toolbox;
+    const l = h('p.label.c-mint', tr('toolbox.label', { n: num(t.calls) }));
+    const bars = t.top.map((x) => h('div.bar-row',
+      h('div.bar-name', x.name),
+      h('div.bar-track', h('div.bar-fill', { style: { '--w': `${Math.max(2, x.share * 100)}%` } })),
+      h('div.bar-val', pct(x.share))));
+    const langs = t.langs.slice(0, 3).map((x) => x.name);
+    const s = [
+      t.subagents ? tr('toolbox.agents', { n: t.subagents, type: t.agentTypes[0]?.name }) : '',
+      t.mcp[0] ? tr('toolbox.mcp', { name: t.mcp[0].name }) : '',
+      langs.length ? tr('toolbox.langs', { list: langs }) : '',
+    ].filter(Boolean).join(' ');
+    const sk = s ? h('p.sub.c-mint', s) : null;
+    hide(l, bars, sk);
+    const wrap = h('div.lineup.toolbox', l, ...bars, sk);
+    wrap.refs = { l, bars, sk };
+    return wrap;
+  },
+  play: lineup.play,
 };

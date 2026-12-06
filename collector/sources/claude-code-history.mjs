@@ -31,6 +31,14 @@ things something anything everything nothing okay yes thanks thank hey hello add
 
 const POLITE = /(спасиб|благодар|thank|thx|пожалуйста|please)/i;
 const SORRY = /(извини|прости|sorry)/i;
+// "The receipts" (the idea comes from nateherkai/claude-wrapped), in both languages.
+const RECEIPTS = {
+  please: /\b(please|pls|plz)\b|пожалуйста|пжл/i,
+  thanks: /\b(thank you|thanks|thx|ty)\b|спасиб|благодар/i,
+  swears: /\b(wtf|wth|ffs|fuck\w*|shit\w*|damn\w*|bruh)\b|бля|хрен|ёпт|пиздец|нахер|черт возьми/i,
+  pushback: /\b(that'?s wrong|still (not|broken|doesn'?t|isn'?t)|not what i (asked|wanted)|doesn'?t work|try again|you broke|nope)\b|не работает|опять не|всё ещё не|все еще не|не то|ты сломал|я же просил/i,
+  wow: /\b(wow|amazing|incredible|perfect|love it|nailed it|awesome)\b|круто|огонь|идеально|супер|кайф|отлично/i,
+};
 
 /** Prompt text without the placeholders Claude Code inserts for pastes and images. */
 const clean = (t) =>
@@ -70,7 +78,7 @@ export async function collectHistory(extra = []) {
   const phraseCount = new Map(); // normalized sentence → { text, n }
   const promptTexts = [];
   const r = {
-    prompts: 0, chars: 0, polite: 0, sorry: 0, questions: 0, pasted: 0, images: 0, cyrillic: 0, latin: 0,
+    prompts: 0, chars: 0, polite: 0, sorry: 0, please: 0, thanks: 0, swears: 0, pushback: 0, wow: 0, caps: 0, questions: 0, pasted: 0, images: 0, cyrillic: 0, latin: 0,
     longest: null, first: null, last: null,
   };
 
@@ -85,6 +93,9 @@ export async function collectHistory(extra = []) {
     r.chars += raw.length;
     if (POLITE.test(raw)) r.polite++;
     if (SORRY.test(raw)) r.sorry++;
+    for (const [k, re] of Object.entries(RECEIPTS)) if (re.test(raw)) r[k]++;
+    const letters = raw.replace(/[^A-Za-zА-Яа-яЁё]/g, '');
+    if (letters.length >= 12 && letters.replace(/[^A-ZА-ЯЁ]/g, '').length / letters.length > 0.75) r.caps++;
     if (/\?\s*$/.test(raw)) r.questions++;
     if (d.pastedContents && Object.keys(d.pastedContents).length) r.pasted++;
     r.images += (raw.match(/\[Image #/g) || []).length;

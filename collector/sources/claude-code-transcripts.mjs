@@ -11,6 +11,8 @@ const PROJECTS = join(HOME, '.claude', 'projects');
 const CACHE = join(RAW, '.cache', 'transcripts.json');
 const CACHE_VERSION = 6;
 const PROMPT_MAX = 4000; // a pasted log is not worth caching whole
+// Claude's catchphrase, in either language of the Wrapped.
+const ABSOLUTELY_RIGHT = /absolutely right|(?:абсолютно|совершенно|полностью) прав/i;
 
 // Line prefixes we never need: request blobs/shapes and file-history snapshots
 // make up most of the bytes.
@@ -54,7 +56,7 @@ async function parseFile(path) {
     prompts: 0, interrupts: 0, images: 0, assistantMsgs: 0, outChars: 0, compactions: 0,
     tokens: {}, tools: {}, bash: {}, exts: {}, files: new Set(), skills: {}, agents: {}, mcp: {},
     webSearches: 0, cost: 0, linesAdded: 0, linesRemoved: 0, models: {},
-    texts: [], // texts: [epoch ms, prompt] of the main session only
+    absolutelyRight: 0, texts: [], // texts: [epoch ms, prompt] of the main session only
   };
   const seen = new Set();
   const touch = (ts) => {
@@ -128,7 +130,10 @@ async function parseFile(path) {
           r.webSearches += u.server_tool_use?.web_search_requests || 0;
         }
         for (const b of m.content || []) {
-          if (b.type === 'text') r.outChars += (b.text || '').length;
+          if (b.type === 'text') {
+            r.outChars += (b.text || '').length;
+            if (ABSOLUTELY_RIGHT.test(b.text || '')) r.absolutelyRight++;
+          }
           if (b.type !== 'tool_use') continue;
           const name = b.name || '?';
           const input = b.input || {};

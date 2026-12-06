@@ -260,3 +260,15 @@
 .party .pill-btn svg { width: 4.6cqw; height: 4.6cqw; }
 
 .diff-unit { font-family: var(--font-body); font-size: 3.6cqw; color: rgba(255, 255, 255, .78); align-self: flex-end; margin-bottom: 1.2cqw; }
+
+/* ---- receipts, toolbox, personality (ported insights) ------------------------- */
+.receipts-grid b { color: var(--coral); }
+.receipts-grid div { border-top-color: rgba(255, 140, 120, .3); }
+.toolbox .bar-fill { background: linear-gradient(90deg, var(--mint), var(--cyan)); }
+.toolbox .bar-track { background: rgba(159, 242, 200, .15); }
+.toolbox .bar-val { color: var(--mint); }
+.persona-name { font-size: 13cqw; margin: 3cqw 0; }
+.persona-code { grid-template-columns: repeat(4, 1fr); gap: 3cqw; }
+.persona-code b { color: var(--lilac); font-size: 9cqw; }
+.persona-code div { border-top-color: rgba(200, 170, 255, .35); align-items: center; text-align: center; }
+.persona-runner { margin-top: 6cqw; opacity: .8; }

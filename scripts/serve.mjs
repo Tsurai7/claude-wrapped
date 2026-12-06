@@ -15,9 +15,10 @@ import { qrTerminal } from './qr.mjs';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = Number(process.env.PORT || 5174);
 // --phone (npm run phone): open to the Wi-Fi, but only for devices that opened the secret link
-// printed below. A new secret every run, so Ctrl+C ends access. This computer itself always gets in.
+// printed below. A new secret every run, so Ctrl+C ends access. This computer gets in via 127.0.0.1.
 const PHONE = process.argv.includes('--phone');
 const KEY = randomBytes(18).toString('base64url');
+const KEY_BYTES = Buffer.from(KEY);
 const COOKIE = 'wrapped_key';
 // 127.0.0.1 by default. HOST=0.0.0.0 without --phone opens it to the whole Wi-Fi:
 // anyone on that network could then load your wrapped.json.
@@ -33,7 +34,8 @@ const SECURITY = { 'content-security-policy': CSP, 'x-content-type-options': 'no
 const APP = join(ROOT, 'app') + sep;
 // only the app and data/wrapped*.json are served (never data/raw or caches)
 const servable = (file) => file.startsWith(APP) || (dirname(file) === join(ROOT, 'data') && /^wrapped(\.[\w-]+)?\.json$/.test(basename(file)));
-const isKey = (v) => typeof v === 'string' && v.length === KEY.length && timingSafeEqual(Buffer.from(v), Buffer.from(KEY));
+// byte lengths: a non-ASCII value of the right character length would make timingSafeEqual throw
+const isKey = (v) => { const b = Buffer.from(String(v ?? '')); return b.length === KEY_BYTES.length && timingSafeEqual(b, KEY_BYTES); };
 const loopback = (addr) => ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(addr);
 const cookie = (req) => (req.headers.cookie || '').split(/;\s*/).find((c) => c.startsWith(`${COOKIE}=`))?.slice(COOKIE.length + 1);
 
@@ -50,7 +52,8 @@ http.createServer(async (req, res) => {
     if (!isKey(url.searchParams.get('k'))) { res.writeHead(403); return res.end('forbidden'); }
     // swap the link's key for a cookie and drop it from the address bar
     url.searchParams.delete('k');
-    res.writeHead(302, { location: url.pathname + url.search, 'set-cookie': `${COOKIE}=${KEY}; HttpOnly; SameSite=Strict; Path=/` });
+    // one leading slash: `//host` would send the browser to another site; Lax so a link opened from another app still works
+    res.writeHead(302, { location: url.pathname.replace(/^\/+/, '/') + url.search, 'set-cookie': `${COOKIE}=${KEY}; HttpOnly; SameSite=Lax; Path=/` });
     return res.end();
   }
   if (path === '/') { res.writeHead(302, { location: '/app/' }); return res.end(); }
@@ -86,7 +89,10 @@ http.createServer(async (req, res) => {
 });
 
 function phoneHelp() {
-  const ips = Object.values(networkInterfaces()).flat().filter((i) => i && i.family === 'IPv4' && !i.internal).map((i) => i.address);
+  // Wi-Fi/Ethernet first (en*, eth*, wl*), so the QR code, which carries the first link, skips VPN and bridge addresses
+  const ips = Object.entries(networkInterfaces())
+    .sort(([a], [b]) => /^(en|eth|wl)/.test(b) - /^(en|eth|wl)/.test(a))
+    .flatMap(([, list]) => list.filter((i) => i.family === 'IPv4' && !i.internal).map((i) => i.address));
   if (!ips.length) return console.log(say('Нет подключения к сети: телефону не к чему подключиться.', 'No network connection: there is nothing for the phone to connect to.'));
   const links = ips.map((ip) => `http://${ip}:${PORT}/app/?k=${KEY}`);
   console.log(say('Наведи камеру iPhone на код или открой ссылку на телефоне (та же Wi-Fi сеть):', 'Point the iPhone camera at the code, or open the link on the phone (same Wi-Fi):'));

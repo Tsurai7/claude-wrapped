@@ -223,6 +223,7 @@ The terminal shows a QR code and a link. Point the iPhone camera at the code, or
 - Ctrl+C ends access. The next run makes a new link.
 - The computer itself can still use `http://127.0.0.1:5174/app/`.
 - macOS may ask whether Node may accept incoming connections: allow it, or the phone can't connect.
+- Use it at home or on your phone's hotspot, not on public Wi-Fi: the connection is plain HTTP, so someone on the same network could read the traffic.
 
 > **Warning:** anyone who gets the link while the server runs can open your data. Don't share it. `HOST=0.0.0.0 npm run serve` still works, but without the key: then anyone on the network can open your data.
 

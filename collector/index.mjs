@@ -27,9 +27,14 @@ const step = async (label, fn) => {
   }
 };
 
-const [history, transcripts, config, git] = await Promise.all([
-  step('Claude Code history', collectHistory),
-  step('Claude Code transcripts', () => collectTranscripts({ fresh: args.has('--fresh') })),
+const [[history, transcripts], config, git] = await Promise.all([
+  (async () => {
+    const transcripts = await step('Claude Code transcripts', () => collectTranscripts({ fresh: args.has('--fresh') }));
+    // Prompts of sessions that history.jsonl missed (desktop app, SDK), in its shape.
+    const extra = (transcripts || []).filter((t) => !t.sub).flatMap((t) =>
+      t.texts.map(([timestamp, display]) => ({ display, timestamp, project: t.cwd, sessionId: t.session })));
+    return [await step('Claude Code history', () => collectHistory(extra)), transcripts];
+  })(),
   step('local config', collectLocalConfig),
   args.has('--no-git') ? null : step('git', collectGit),
 ]);

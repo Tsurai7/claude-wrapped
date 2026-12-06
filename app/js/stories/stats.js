@@ -6,7 +6,7 @@ import { blurIn, reveal, hide, wait, stagger, animate, tween, ease, EASE_CSS } f
 import { layer } from '../gl/background.js';
 import { num, dec, usd, pct } from '../core/format.js';
 import { tr } from '../i18n/index.js';
-import { statement, countIn } from './templates.js';
+import { statement, countIn, fitHero } from './templates.js';
 
 // "38,5 миллиарда" / "38.5 billion" for billions, "450 миллионов" / "450 million" below a billion.
 const tokenScale = (n) => (n >= 1e9
@@ -141,6 +141,7 @@ export const mantra = {
     const wy = w.wordOfYear || { word: '', n: 0 };
     const wl = h('p.label.c-coral.word-label', wy.word ? tr('word.label') : '');
     const word = h('div.word-of-year', wy.word);
+    fitHero(word, wy.word, 18); // an 11-letter word at 18cqw would overflow the phone width
     const wn = h('p.sub.c-coral', wy.word ? tr('word.times', { n: wy.n }) : '');
     hide(l, quote, times, wl, word, wn);
     const wrap = h('div.mantra', l, quote, times, wl, word, wn);

@@ -170,7 +170,7 @@
 .mini-stats b { font-family: var(--font-display); font-feature-settings: 'ss01'; font-weight: 700; font-size: 6cqw; color: var(--cyan); }
 .mini-stats span { font-size: 3.1cqw; color: var(--muted); }
 
-.mantra { display: flex; flex-direction: column; align-items: center; }
+.mantra { display: flex; flex-direction: column; align-items: center; width: 100%; text-align: center; }
 .mantra-text { font-family: var(--font-display); font-feature-settings: 'ss01'; font-weight: 700; font-size: 7cqw; line-height: 1.15; color: var(--lilac); margin-top: 5cqw; text-wrap: balance; letter-spacing: -.02em; }
 .mantra-text span { display: inline-block; white-space: pre; }
 .mantra-times {

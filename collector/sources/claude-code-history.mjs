@@ -5,6 +5,7 @@
 import { join } from 'node:path';
 import { lines, tryParse } from '../lib/jsonl.mjs';
 import { HOME, YEAR, bump, top } from '../lib/util.mjs';
+import { isHiddenProject } from '../lib/config.mjs';
 
 const HISTORY = join(HOME, '.claude', 'history.jsonl');
 
@@ -43,7 +44,22 @@ const clean = (t) =>
 const sentences = (t) => t.split(/(?<=[.!?…])\s+|\n+/).map((s) => s.trim()).filter((s) => s.length >= 12 && s.length <= 140);
 const norm = (s) => s.toLowerCase().replace(/[«»"'`]/g, '').replace(/\s+/g, ' ').replace(/[.!?…]+$/, '');
 
-export async function collectHistory() {
+/** Lines of history.jsonl, then `extra` (prompts of sessions history.jsonl never saw). */
+async function* entries(extra) {
+  const known = new Set();
+  try {
+    for await (const line of lines(HISTORY)) {
+      const d = tryParse(line);
+      if (d) { known.add(d.sessionId); if (!isHiddenProject(d.project)) yield d; }
+    }
+  } catch (e) {
+    if (e.code !== 'ENOENT') throw e;
+  }
+  // hideProjects also keeps a project's prompts out of the phrase and the word of the year
+  for (const d of extra) if (!known.has(d.sessionId) && !isHiddenProject(d.project)) yield d;
+}
+
+export async function collectHistory(extra = []) {
   const slash = {};
   const hour = Array(24).fill(0);
   const minuteOfDay = Array(24 * 60).fill(0);
@@ -58,8 +74,7 @@ export async function collectHistory() {
     longest: null, first: null, last: null,
   };
 
-  for await (const line of lines(HISTORY)) {
-    const d = tryParse(line);
+  for await (const d of entries(extra)) {
     if (!d?.timestamp || new Date(d.timestamp).getFullYear() !== YEAR) continue;
     const raw = String(d.display || '');
     if (raw.startsWith('/')) { bump(slash, raw.split(/\s/)[0]); continue; }

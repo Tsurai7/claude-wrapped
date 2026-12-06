@@ -100,3 +100,11 @@ function words and filler), paths, links and sentences repeated 8+ times (templa
 
 **Usage**: number of `/usage`, `/clear`, `/resume`, `/model` commands; weeks in which the
 weekly limit hit 100% (Claude Desktop samples).
+
+## Prompts from transcripts (this fork)
+
+Claude Desktop sessions barely reach `~/.claude/history.jsonl`. `collectHistory` therefore
+also reads the typed prompts that `claude-code-transcripts.mjs` keeps per main session
+(slash commands as `/name args`, attachment and IDE wrappers stripped, at most 4000
+characters each), for every session that history.jsonl does not have. Projects in
+`hideProjects` are left out of the phrase and the word of the year.

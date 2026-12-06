@@ -9,7 +9,8 @@ import { HOME, RAW, YEAR, bump, readJSON, writeJSON, log } from '../lib/util.mjs
 
 const PROJECTS = join(HOME, '.claude', 'projects');
 const CACHE = join(RAW, '.cache', 'transcripts.json');
-const CACHE_VERSION = 3;
+const CACHE_VERSION = 6;
+const PROMPT_MAX = 4000; // a pasted log is not worth caching whole
 
 // Line prefixes we never need: request blobs/shapes and file-history snapshots
 // make up most of the bytes.
@@ -53,6 +54,7 @@ async function parseFile(path) {
     prompts: 0, interrupts: 0, images: 0, assistantMsgs: 0, outChars: 0, compactions: 0,
     tokens: {}, tools: {}, bash: {}, exts: {}, files: new Set(), skills: {}, agents: {}, mcp: {},
     webSearches: 0, cost: 0, linesAdded: 0, linesRemoved: 0, models: {},
+    texts: [], // texts: [epoch ms, prompt] of the main session only
   };
   const seen = new Set();
   const touch = (ts) => {
@@ -91,9 +93,19 @@ async function parseFile(path) {
         if (blocks.some((b) => b.type === 'tool_result') || d.isMeta) break;
         const text = blocks.filter((b) => b.type === 'text').map((b) => b.text).join('\n');
         if (text.includes('[Request interrupted by user')) { r.interrupts++; break; }
+        // Typed prompts, in history.jsonl's shape: sessions run from the desktop app or the
+        // SDK never reach history.jsonl, so collectHistory falls back to these.
+        const cmd = text.match(/<command-name>\s*(\/?[^<\s]+)\s*<\/command-name>/);
+        if (cmd && !r.sub) {
+          const args = text.match(/<command-args>([\s\S]*?)<\/command-args>/)?.[1].trim();
+          r.texts.push([Date.parse(d.timestamp), `${cmd[1].startsWith('/') ? '' : '/'}${cmd[1]}${args ? ` ${args}` : ''}`.slice(0, PROMPT_MAX)]);
+        }
         if (/^\s*<(local-command|command-name|command-message|bash-|task-notification|system-reminder)/.test(text)) break;
         r.images += blocks.filter((b) => b.type === 'image').length;
         r.prompts++;
+        // attachments, IDE selections and reminders arrive wrapped in tags around the typed text
+        const typed = text.replace(/<([a-z][\w-]*)\b[^>]*>[\s\S]*?<\/\1>/gi, ' ').replace(/<[a-z][\w-]*\b[^>]*>[\s\S]*$/i, ' ').replace(/\s+/g, ' ').trim();
+        if (typed && !r.sub && !d.isCompactSummary && !typed.startsWith('This session is being continued')) r.texts.push([Date.parse(d.timestamp), typed.slice(0, PROMPT_MAX)]);
         break;
       }
       case 'assistant': {

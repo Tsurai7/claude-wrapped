@@ -17,6 +17,7 @@ covers collecting, tuning, verifying and handing over.
 | `npm run collect` | reads every source and writes `data/wrapped.json` (first run: minutes, then seconds) |
 | `npm run check` | what the screens will show, warnings and how to fix them |
 | `npm run serve` | http://127.0.0.1:5174/app/ (`?sample` = demo data, `#pack` = open a story) |
+| `npm run phone` | the same on the Wi-Fi for one phone: prints a QR code and a link with a key that changes every run; other devices get 403 |
 | `npm run shots` | headless Chrome walk through every story: screenshots in `.shots/`, layout warnings, console errors; `-- --data sample` / `sample-en` for the demos, `-- --lang en` to force the interface language |
 | `npm run images` | file names for optional project pictures |
 | `npm run sample` | regenerates the Russian demo; `-- --lang en` the English one (`data/wrapped.sample-en.json`); `-- --profile light` / `code-only` for test profiles (with `--lang en`: `light-en`, `code-only-en`) |

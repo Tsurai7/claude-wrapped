@@ -15,6 +15,7 @@
     "claude-ai": "node scripts/claude-ai-snippet.mjs",
     "check": "node scripts/check-data.mjs",
     "serve": "node scripts/serve.mjs",
+    "phone": "node scripts/serve.mjs --phone",
     "shots": "node scripts/shots.mjs",
     "images": "node scripts/project-slugs.mjs",
     "fonts": "node scripts/copy-fonts.mjs",

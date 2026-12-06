@@ -7,13 +7,21 @@ import { stat, realpath } from 'node:fs/promises';
 import { join, extname, normalize, dirname, basename, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFile } from 'node:child_process';
+import { randomBytes, timingSafeEqual } from 'node:crypto';
+import { networkInterfaces } from 'node:os';
 import { say } from '../collector/lib/i18n.mjs';
+import { qrTerminal } from './qr.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = Number(process.env.PORT || 5174);
-// 127.0.0.1 by default. HOST=0.0.0.0 opens it to your Wi-Fi (to try it on a phone):
+// --phone (npm run phone): open to the Wi-Fi, but only for devices that opened the secret link
+// printed below. A new secret every run, so Ctrl+C ends access. This computer itself always gets in.
+const PHONE = process.argv.includes('--phone');
+const KEY = randomBytes(18).toString('base64url');
+const COOKIE = 'wrapped_key';
+// 127.0.0.1 by default. HOST=0.0.0.0 without --phone opens it to the whole Wi-Fi:
 // anyone on that network could then load your wrapped.json.
-const HOST = process.env.HOST || '127.0.0.1';
+const HOST = PHONE ? '0.0.0.0' : process.env.HOST || '127.0.0.1';
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.png': 'image/png',
@@ -25,6 +33,9 @@ const SECURITY = { 'content-security-policy': CSP, 'x-content-type-options': 'no
 const APP = join(ROOT, 'app') + sep;
 // only the app and data/wrapped*.json are served (never data/raw or caches)
 const servable = (file) => file.startsWith(APP) || (dirname(file) === join(ROOT, 'data') && /^wrapped(\.[\w-]+)?\.json$/.test(basename(file)));
+const isKey = (v) => typeof v === 'string' && v.length === KEY.length && timingSafeEqual(Buffer.from(v), Buffer.from(KEY));
+const loopback = (addr) => ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(addr);
+const cookie = (req) => (req.headers.cookie || '').split(/;\s*/).find((c) => c.startsWith(`${COOKIE}=`))?.slice(COOKIE.length + 1);
 
 http.createServer(async (req, res) => {
   // DNS rebinding: a web page that points its own domain at this server must not read
@@ -33,8 +44,15 @@ http.createServer(async (req, res) => {
   let name = '';
   try { name = new URL(`http://${req.headers.host}`).hostname; } catch {}
   if (!(name === 'localhost' || /^\d+(\.\d+){3}$/.test(name) || name.startsWith('['))) { res.writeHead(403); return res.end('forbidden'); }
-  let path;
-  try { path = decodeURIComponent(new URL(req.url, 'http://x').pathname); } catch { res.writeHead(400); return res.end('bad request'); }
+  let url, path;
+  try { url = new URL(req.url, 'http://x'); path = decodeURIComponent(url.pathname); } catch { res.writeHead(400); return res.end('bad request'); }
+  if (PHONE && !loopback(req.socket.remoteAddress) && !isKey(cookie(req))) {
+    if (!isKey(url.searchParams.get('k'))) { res.writeHead(403); return res.end('forbidden'); }
+    // swap the link's key for a cookie and drop it from the address bar
+    url.searchParams.delete('k');
+    res.writeHead(302, { location: url.pathname + url.search, 'set-cookie': `${COOKIE}=${KEY}; HttpOnly; SameSite=Strict; Path=/` });
+    return res.end();
+  }
   if (path === '/') { res.writeHead(302, { location: '/app/' }); return res.end(); }
   if (path.endsWith('/')) path += 'index.html';
   const file = normalize(join(ROOT, path));
@@ -49,8 +67,15 @@ http.createServer(async (req, res) => {
     res.writeHead(404);
     res.end('not found');
   }
+}).on('error', (e) => {
+  console.error(e.code === 'EADDRINUSE'
+    ? say(`Порт ${PORT} занят: останови другой сервер (Ctrl+C) или выбери порт: PORT=5180`, `Port ${PORT} is busy: stop the other server (Ctrl+C) or pick a port: PORT=5180`)
+    : e.message);
+  process.exit(1);
 }).listen(PORT, HOST, () => {
+  if (PHONE) return phoneHelp();
   console.log(`Claude Wrapped → http://${HOST === '0.0.0.0' ? say('<ip-этого-компьютера>', '<this-computer-ip>') : HOST}:${PORT}/app/`);
+  if (HOST === '127.0.0.1') console.log(say('На телефоне: npm run phone (телефон в той же Wi-Fi сети)', 'On your phone: npm run phone (the phone on the same Wi-Fi)'));
   // npm start passes --open: the browser opens by itself, nobody has to copy a link
   if (process.argv.includes('--open')) {
     const host = ['0.0.0.0', '::'].includes(HOST) ? '127.0.0.1' : HOST.includes(':') ? `[${HOST}]` : HOST;
@@ -59,3 +84,16 @@ http.createServer(async (req, res) => {
     execFile(cmd, args, () => {});
   }
 });
+
+function phoneHelp() {
+  const ips = Object.values(networkInterfaces()).flat().filter((i) => i && i.family === 'IPv4' && !i.internal).map((i) => i.address);
+  if (!ips.length) return console.log(say('Нет подключения к сети: телефону не к чему подключиться.', 'No network connection: there is nothing for the phone to connect to.'));
+  const links = ips.map((ip) => `http://${ip}:${PORT}/app/?k=${KEY}`);
+  console.log(say('Наведи камеру iPhone на код или открой ссылку на телефоне (та же Wi-Fi сеть):', 'Point the iPhone camera at the code, or open the link on the phone (same Wi-Fi):'));
+  console.log(`\n${qrTerminal(links[0])}\n`);
+  for (const l of links) console.log(`  ${l}`);
+  console.log(say(
+    '\nОткроется только по этой ссылке, другие устройства получат отказ. Ctrl+C закрывает доступ; новый запуск даст новую ссылку.',
+    '\nOnly this link gets in; other devices are refused. Ctrl+C ends access; the next run makes a new link.',
+  ));
+}

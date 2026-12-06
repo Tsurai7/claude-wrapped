@@ -211,23 +211,20 @@ Story ids are listed in [`preview/en/index.html`](preview/en/index.html) under e
 
 ### Open it on your phone
 
-The phone and the computer must be on the same Wi-Fi.
-
-macOS / Linux:
+The phone and the computer must be on the same Wi-Fi. Stop `npm start` first (Ctrl+C), then run:
 
 ```bash
-HOST=0.0.0.0 npm run serve
+npm run phone
 ```
 
-Windows (PowerShell):
+The terminal shows a QR code and a link. Point the iPhone camera at the code, or open the link on the phone.
 
-```powershell
-$env:HOST="0.0.0.0"; npm run serve
-```
+- Only a device that opened this link gets in; other devices on the network are refused. The link carries a random key that changes every run, and the phone keeps it as a cookie.
+- Ctrl+C ends access. The next run makes a new link.
+- The computer itself can still use `http://127.0.0.1:5174/app/`.
+- macOS may ask whether Node may accept incoming connections: allow it, or the phone can't connect.
 
-Then open `http://<your computer's IP>:5174/app/` on the phone.
-
-> **Warning:** in this mode anyone on the same network can open your data. Use it on a network you trust and stop the server when you are done.
+> **Warning:** anyone who gets the link while the server runs can open your data. Don't share it. `HOST=0.0.0.0 npm run serve` still works, but without the key: then anyone on the network can open your data.
 
 ## Controls
 

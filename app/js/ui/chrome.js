@@ -17,6 +17,7 @@ export const ICONS = {
   play: '<path d="M8 5.5v13l11-6.5z" fill="currentColor"/>',
   share: '<path d="M12 15V4m0 0L7.5 8.5M12 4l4.5 4.5M5 13v5.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>',
   replay: '<path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4v3.5H8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+  menu: '<path d="M5 7h14M5 12h14M5 17h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
   check: '<path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
 };
 export const ico = (name, cls) => icon(ICONS[name], cls);
@@ -26,7 +27,7 @@ export function eq(bars = 3) {
   return h('span.eq', Array.from({ length: bars }, (_, i) => h('i', { style: { animationDelay: `${-i * 0.27}s` } })));
 }
 
-export function topBar({ onBack, onMute }) {
+export function topBar({ onBack, onMute, menu }) {
   const back = h('button.icon-btn.back', { type: 'button', 'aria-label': tr('nav.back'), onclick: onBack }, ico('back'));
   const logo = h('div.bar-logo', spark({ size: 26 }));
   const trackText = h('span.track-text');
@@ -34,7 +35,7 @@ export function topBar({ onBack, onMute }) {
   const center = h('div.bar-center', logo, pill);
   const soundIcon = h('span.sound-icon', ico('sound'));
   const mute = h('button.icon-btn.mute', { type: 'button', 'aria-label': tr('nav.sound'), onclick: () => setMuted(onMute()) }, soundIcon);
-  const el = h('header.topbar', back, center, mute);
+  const el = h('header.topbar', back, center, h('div.bar-right', menu, mute));
 
   function setMuted(m) {
     soundIcon.replaceChildren(ico(m ? 'muted' : 'sound'));
@@ -48,7 +49,7 @@ export function topBar({ onBack, onMute }) {
       if (!title) { center.classList.remove('has-track'); return; }
       trackText.textContent = title;
       center.classList.add('has-track');
-      trackText.classList.toggle('marquee', title.length > 26);
+      trackText.classList.toggle('marquee', title.length > 22);
     },
   };
 }

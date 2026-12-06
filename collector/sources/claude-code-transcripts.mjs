@@ -39,7 +39,9 @@ async function listTranscripts() {
     }
   }
   await walk(PROJECTS, 0);
-  return out;
+  // sorted: readdir order differs between file systems and runtimes, and a resumed session's
+  // repeated prompts go to whichever file comes first, so the order changes the numbers
+  return out.sort();
 }
 
 /** First word of each command in a shell line: "cd x && npm run dev | tee" → ["npm", "tee"]. */
@@ -182,6 +184,12 @@ export async function parseFile(path) {
  * cores at most, at low priority, so the rest of the computer stays responsive. A handful
  * of changed files parse inline.
  */
+// In the standalone binary every module shares one URL; the worker is a separate entry point
+// there, at its project path under WRAPPED_APP (see scripts/build-bin.mjs)
+const WORKER = process.env.WRAPPED_APP
+  ? join(process.env.WRAPPED_APP, 'collector', 'sources', 'transcript-worker.mjs')
+  : new URL('./transcript-worker.mjs', import.meta.url);
+
 async function parseAll(todo, done) {
   const workers = todo.length < 40 ? 1 : Math.min(4, Math.floor(availableParallelism() / 2));
   if (workers < 2) {
@@ -193,7 +201,7 @@ async function parseAll(todo, done) {
   try { setPriority(10); } catch {}
   const queue = todo.slice().sort((a, b) => b[1] - a[1]).map(([path]) => path);
   await Promise.all(Array.from({ length: workers }, () => new Promise((resolve, reject) => {
-    const w = new Worker(new URL('./transcript-worker.mjs', import.meta.url));
+    const w = new Worker(WORKER);
     const next = () => (queue.length ? w.postMessage(queue.shift()) : w.terminate().then(resolve));
     w.on('message', ({ path, data }) => { done(path, data); next(); });
     // one failed file fails the step, as before; stop the other workers instead of parsing on

@@ -5,7 +5,10 @@ import { homedir } from 'node:os';
 import { config } from './config.mjs';
 
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-export const DATA = join(ROOT, 'data');
+// Personal data and the config live in the project folder, or in WRAPPED_HOME: the standalone
+// binary (scripts/cli.mjs) has no writable project folder and uses ~/.claude-wrapped
+export const WORK = process.env.WRAPPED_HOME || ROOT;
+export const DATA = join(WORK, 'data');
 export const RAW = join(DATA, 'raw');
 export const HOME = homedir();
 export const YEAR = config.year;

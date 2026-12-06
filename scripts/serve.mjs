@@ -2,8 +2,7 @@
 // Zero-dependency static server for the app. Serves the project root so the app
 // (/app) can read /data/wrapped.json. Binds to 127.0.0.1 unless HOST says otherwise.
 import http from 'node:http';
-import { createReadStream } from 'node:fs';
-import { stat, realpath } from 'node:fs/promises';
+import { stat, realpath, readFile } from 'node:fs/promises';
 import { join, extname, normalize, dirname, basename, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFile } from 'node:child_process';
@@ -12,7 +11,13 @@ import { networkInterfaces } from 'node:os';
 import { say } from '../collector/lib/i18n.mjs';
 import { qrTerminal } from './qr.mjs';
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+// The standalone binary (scripts/cli.mjs) passes WRAPPED_APP, its read-only built-in copy of app/
+// and the demos, and WRAPPED_HOME, the folder with the user's own data/wrapped.json
+const ROOT = process.env.WRAPPED_APP || join(dirname(fileURLToPath(import.meta.url)), '..');
+// resolved like realpath() below resolves each file, so a symlinked home (macOS /var → /private/var) still matches
+const OWN = await realpath(join(process.env.WRAPPED_HOME || ROOT, 'data')).catch(() => join(process.env.WRAPPED_HOME || ROOT, 'data'));
+const DEMOS = join(ROOT, 'data');
+const PHONE_CMD = process.env.WRAPPED_APP ? 'claude-wrapped phone' : 'npm run phone';
 const PORT = Number(process.env.PORT || 5174);
 // --phone (npm run phone): open to the Wi-Fi, but only for devices that opened the secret link
 // printed below. A new secret every run, so Ctrl+C ends access. This computer gets in via 127.0.0.1.
@@ -33,7 +38,7 @@ const CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 's
 const SECURITY = { 'content-security-policy': CSP, 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer', 'x-frame-options': 'DENY' };
 const APP = join(ROOT, 'app') + sep;
 // only the app and data/wrapped*.json are served (never data/raw or caches)
-const servable = (file) => file.startsWith(APP) || (dirname(file) === join(ROOT, 'data') && /^wrapped(\.[\w-]+)?\.json$/.test(basename(file)));
+const servable = (file) => file.startsWith(APP) || ([OWN, DEMOS].includes(dirname(file)) && /^wrapped(\.[\w-]+)?\.json$/.test(basename(file)));
 // byte lengths: a non-ASCII value of the right character length would make timingSafeEqual throw
 const isKey = (v) => { const b = Buffer.from(String(v ?? '')); return b.length === KEY_BYTES.length && timingSafeEqual(b, KEY_BYTES); };
 const loopback = (addr) => ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(addr);
@@ -58,14 +63,19 @@ http.createServer(async (req, res) => {
   }
   if (path === '/') { res.writeHead(302, { location: '/app/' }); return res.end(); }
   if (path.endsWith('/')) path += 'index.html';
-  const file = normalize(join(ROOT, path));
+  let file = normalize(join(ROOT, path));
+  // the user's own data first, then the demos that ship with the app
+  if (dirname(file) === DEMOS && OWN !== DEMOS && (await stat(join(OWN, basename(file))).catch(() => null))) file = join(OWN, basename(file));
   if (!servable(file)) { res.writeHead(404); return res.end('not found'); }
   try {
     const s = await stat(file);
-    // a symlink inside app/ must not lead to data/raw
-    if (!s.isFile() || !servable(await realpath(file))) throw new Error();
+    // a symlink inside app/ must not lead to data/raw (files built into the binary are never
+    // symlinks, and realpath can't read them)
+    const builtIn = process.env.WRAPPED_APP && file.startsWith(join(ROOT, sep));
+    if (!s.isFile() || (!builtIn && !servable(await realpath(file)))) throw new Error();
+    const body = await readFile(file); // the binary's files can't be streamed; the largest is a few hundred KB
     res.writeHead(200, { 'content-type': TYPES[extname(file)] || 'application/octet-stream', 'cache-control': 'no-cache', ...SECURITY });
-    createReadStream(file).pipe(res);
+    res.end(body);
   } catch {
     res.writeHead(404);
     res.end('not found');
@@ -78,7 +88,7 @@ http.createServer(async (req, res) => {
 }).listen(PORT, HOST, () => {
   if (PHONE) return phoneHelp();
   console.log(`Claude Wrapped → http://${HOST === '0.0.0.0' ? say('<ip-этого-компьютера>', '<this-computer-ip>') : HOST}:${PORT}/app/`);
-  if (HOST === '127.0.0.1') console.log(say('На телефоне: npm run phone (телефон в той же Wi-Fi сети)', 'On your phone: npm run phone (the phone on the same Wi-Fi)'));
+  if (HOST === '127.0.0.1') console.log(say(`На телефоне: ${PHONE_CMD} (телефон в той же Wi-Fi сети)`, `On your phone: ${PHONE_CMD} (the phone on the same Wi-Fi)`));
   // npm start passes --open: the browser opens by itself, nobody has to copy a link
   if (process.argv.includes('--open')) {
     const host = ['0.0.0.0', '::'].includes(HOST) ? '127.0.0.1' : HOST.includes(':') ? `[${HOST}]` : HOST;

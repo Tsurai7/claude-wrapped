@@ -16,3 +16,6 @@ app/assets/fonts/local/
 app/assets/img/generated/
 # commercial fonts for npm run fonts (scripts/copy-fonts.mjs): licensed, never committed
 fonts/
+
+# standalone binaries from scripts/build-bin.mjs
+dist/

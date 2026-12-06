@@ -5,12 +5,13 @@ import { dirname, join, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { homedir } from 'node:os';
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+// the project folder, or ~/.claude-wrapped for the standalone binary (see util.mjs)
+const WORK = process.env.WRAPPED_HOME || join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
 function load() {
   if (process.env.WRAPPED_NO_CONFIG) return {};
   try {
-    return JSON.parse(readFileSync(join(ROOT, 'wrapped.config.json'), 'utf8'));
+    return JSON.parse(readFileSync(join(WORK, 'wrapped.config.json'), 'utf8'));
   } catch (e) {
     // the language setting is in the file that failed to load: go by the system language
     if (e.code !== 'ENOENT') console.warn(systemLang() === 'ru' ? `· wrapped.config.json не прочитан: ${e.message}` : `· wrapped.config.json could not be read: ${e.message}`);

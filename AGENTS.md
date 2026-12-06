@@ -16,6 +16,7 @@ covers collecting, tuning, verifying and handing over.
 | `npm run claude-ai` | prepares the claude.ai export snippet for the browser console (copies it to the clipboard) |
 | `npm run collect` | reads every source and writes `data/wrapped.json` (first run: minutes, then seconds) |
 | `npm run check` | what the screens will show, warnings and how to fix them |
+| `npm test` | regression tests (`node --test test/`), required before every commit; `WRAPPED_BIN=dist/claude-wrapped-<platform>` also tests a built binary |
 | `npm run serve` | http://127.0.0.1:5174/app/ (`?sample` = demo data, `#pack` = open a story) |
 | `npm run phone` | `npm run collect`, then serves on the Wi-Fi for one phone: prints a QR code and a link with a key that changes every run; other devices get 403 |
 | `npm run shots` | headless Chrome walk through every story: screenshots in `.shots/`, layout warnings, console errors; `-- --data sample` / `sample-en` for the demos, `-- --lang en` to force the interface language |
@@ -23,13 +24,15 @@ covers collecting, tuning, verifying and handing over.
 | `npm run sample` | regenerates the Russian demo; `-- --lang en` the English one (`data/wrapped.sample-en.json`); `-- --profile light` / `code-only` for test profiles (with `--lang en`: `light-en`, `code-only-en`) |
 | `npm run fonts` | plugs in the original commercial fonts if the user has them (optional) |
 
-Node ≥ 22. No dependencies and no build step.
+Node ≥ 22. No dependencies and no build step. The standalone binaries (`claude-wrapped`, no Node
+needed) are built only for releases, with Bun: `bun scripts/build-bin.mjs`; the entry is `scripts/cli.mjs`.
 
 ## Rules
 
 - Personal data lives only in `data/` (except the demos `data/wrapped.sample.json` and
   `data/wrapped.sample-en.json`),
-  `wrapped.config.json` and `app/assets/img/generated/`. All are git-ignored. Never
+  `wrapped.config.json` and `app/assets/img/generated/`; the standalone binary keeps `data/` and
+  `wrapped.config.json` in `~/.claude-wrapped` instead (`WRAPPED_HOME`). All are git-ignored. Never
   commit, upload or paste them outside this machine.
 - The claude.ai extractor is read-only. Don't add requests that change anything on the
   user's account.
@@ -56,5 +59,11 @@ Node ≥ 22. No dependencies and no build step.
 - The Russian version is the reference: `npm run sample` must leave
   `data/wrapped.sample.json` unchanged, and a change for one language must not move
   the other. Check both: `npm run shots -- --data sample` and `-- --data sample-en`.
+- **Before every commit, run `npm test` and commit only when every test passes**, like a
+  pre-commit hook. Tests run only locally, never in CI. Before tagging a release, also build
+  and test this machine's binary: `bun scripts/build-bin.mjs`, then
+  `WRAPPED_BIN=dist/claude-wrapped-<platform> npm test`.
+- A fixed bug gets a test in `test/` that fails without the fix and says in its header why it is
+  needed (the target state, not the code path).
 - Code: small modules, ES modules, comments say why. Structure and the story API:
   `skills/claude-wrapped/references/customize.md`.

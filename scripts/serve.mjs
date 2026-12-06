@@ -6,6 +6,7 @@ import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { join, extname, normalize, dirname, basename, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { execFile } from 'node:child_process';
 import { say } from '../collector/lib/i18n.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -40,4 +41,12 @@ http.createServer(async (req, res) => {
     res.writeHead(404);
     res.end('not found');
   }
-}).listen(PORT, HOST, () => console.log(`Claude Wrapped → http://${HOST === '0.0.0.0' ? say('<ip-этого-компьютера>', '<this-computer-ip>') : HOST}:${PORT}/app/`));
+}).listen(PORT, HOST, () => {
+  console.log(`Claude Wrapped → http://${HOST === '0.0.0.0' ? say('<ip-этого-компьютера>', '<this-computer-ip>') : HOST}:${PORT}/app/`);
+  // npm start passes --open: the browser opens by itself, nobody has to copy a link
+  if (process.argv.includes('--open')) {
+    const url = `http://127.0.0.1:${PORT}/app/`;
+    const [cmd, args] = { darwin: ['open', [url]], win32: ['cmd', ['/c', 'start', '', url]] }[process.platform] || ['xdg-open', [url]];
+    execFile(cmd, args, () => {});
+  }
+});

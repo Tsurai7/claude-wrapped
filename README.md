@@ -7,6 +7,61 @@ It is a local, mobile-first web app: it runs on your computer and your data neve
 
 > The app speaks **English and Russian**. The language is picked from your system: a Russian system gets Russian, any other gets English. To choose it yourself, set `"lang": "en"` or `"lang": "ru"` in `wrapped.config.json` and run `npm run collect` again. To switch only the interface for one visit, add `?lang=en` or `?lang=ru` to the address.
 
+> **This is a fork** of [tipsai/claude-wrapped-2026](https://github.com/tipsai/claude-wrapped-2026) with fixes for **Claude Desktop**. See [What's new in this fork](#whats-new-in-this-fork).
+
+## Step by step (Claude Desktop, no coding experience needed)
+
+**You need:** a Mac, Windows or Linux computer; the Claude Desktop app with the **Code** tab (or Claude Code in a terminal); **Node.js 22 or newer**. There are no npm packages to install.
+
+1. **Install Node.js.** Go to [nodejs.org](https://nodejs.org), download the LTS version (22 or newer) and run the installer with the default options.
+2. **Open Claude Desktop → Code tab → new session.** You don't need to pick a folder.
+3. **Paste and send:**
+   > Clone https://github.com/Tsurai7/claude-wrapped-2026 into ~/claude-wrapped-2026 and build my Claude Wrapped following the instructions in the repo.
+4. **Wait a minute or two.** Claude reads your history (a few gigabytes take about a minute) and may ask which projects to hide.
+5. **Open** http://127.0.0.1:5174/app/ and press "Let's go" (that click also starts the sound). Swipe up or press ↓ / Space.
+6. **Before you share the summary card**, check it: it shows your project and session names.
+
+### The same without an agent (3 commands)
+
+Open a terminal and run:
+
+```bash
+git clone https://github.com/Tsurai7/claude-wrapped-2026.git
+```
+
+```bash
+cd claude-wrapped-2026
+```
+
+```bash
+npm start
+```
+
+`npm start` collects your data and opens the browser by itself. Stop it with Ctrl+C; open it again later with `npm run serve`.
+
+No `git`? On the repo page click **Code → Download ZIP**, unzip it and open a terminal in that folder.
+
+### Useful settings (optional)
+
+Create `wrapped.config.json` in the folder; every field is optional:
+
+```json
+{
+  "lang": "en",
+  "hideProjects": ["secret-client", "batch-runs"]
+}
+```
+
+- `hideProjects` hides projects everywhere, including the phrase and the word of the year. Use it for folders where Claude runs automatically (scripts, batch runs, CI); otherwise their prompts become your "phrase of the year".
+- Claude Code deletes sessions older than 30 days by default. To keep a full year next time, add `"cleanupPeriodDays": 400` to `~/.claude/settings.json`.
+
+## What's new in this fork
+
+- **Works with Claude Desktop.** The original counted messages, sessions, topics and the phrase of the year only from `~/.claude/history.jsonl`. Claude Desktop sessions barely reach that file (the screens showed a handful of messages instead of thousands), so the screens came out empty. Prompts now come from the session transcripts, with attachment and IDE wrappers stripped.
+- **Four new screens** inspired by [nateherkai/claude-wrapped](https://github.com/nateherkai/claude-wrapped): the receipts (how often Claude said "You're absolutely right", your "please", "thanks", "that's wrong", Esc presses), Claude's toolbox (tools, subagents, MCP, languages), your Claude type (one of ten archetypes plus a four-letter code) and a top-X% estimate on the cost screen.
+- **A safer local server.** A website can no longer read your data through DNS rebinding while the server runs, and a malformed URL no longer crashes it.
+- `npm start` opens the browser by itself. A long "word of the year" now fits the screen.
+
 ## Preview
 
 All screenshots show demo data of a made-up person (note the "demo data" badge).
@@ -266,4 +321,4 @@ AGENTS.md  CLAUDE.md    entry points for coding agents
 
 ## License
 
-MIT — see [LICENSE](LICENSE)
+MIT — see [LICENSE](LICENSE). The receipts, toolbox, Claude type and top-X% screens are ported from [nateherkai/claude-wrapped](https://github.com/nateherkai/claude-wrapped) (MIT, © 2026 Nate Herk, see [LICENSE-nateherkai](LICENSE-nateherkai)). Its AIS logo is not included.

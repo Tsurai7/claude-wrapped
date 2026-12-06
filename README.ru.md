@@ -29,7 +29,7 @@ irm https://raw.githubusercontent.com/Tsurai7/claude-wrapped/main/install.ps1 | 
 claude-wrapped
 ```
 
-Программа соберёт данные и откроет браузер. `claude-wrapped phone` вдобавок покажет QR-код для телефона в той же Wi-Fi (см. [«Открыть на телефоне»](#открыть-на-телефоне)). Твои данные и `wrapped.config.json` лежат в `~/.claude-wrapped`. Чтобы удалить всё, удали `claude-wrapped` из папки выше и папку `~/.claude-wrapped`.
+Программа соберёт данные и откроет браузер. `claude-wrapped phone` вдобавок покажет QR-код для телефона в той же Wi-Fi (см. [«Открыть на телефоне»](#открыть-на-телефоне)). Твои данные и `wrapped.config.json` лежат в `~/.claude-wrapped` (выгрузку claude.ai положи в `~/.claude-wrapped/data/raw/claude-web.json`). Чтобы удалить всё, удали `claude-wrapped` из папки выше и папку `~/.claude-wrapped`.
 
 - Файл весит около 100 МБ: внутри свой JavaScript-рантайм.
 - Он не подписан. Через скрипт запускается как есть; если скачать его со страницы релиза в браузере, macOS Gatekeeper его заблокирует, а Windows SmartScreen предупредит.

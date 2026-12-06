@@ -29,7 +29,7 @@ The script picks the build for your system and processor, checks its SHA-256 sum
 claude-wrapped
 ```
 
-It collects your data and opens the browser. `claude-wrapped phone` also prints a QR code for your phone on the same Wi-Fi (see [Open it on your phone](#open-it-on-your-phone)). Your data and `wrapped.config.json` live in `~/.claude-wrapped`. To remove everything, delete `claude-wrapped` from the folder above and `~/.claude-wrapped`.
+It collects your data and opens the browser. `claude-wrapped phone` also prints a QR code for your phone on the same Wi-Fi (see [Open it on your phone](#open-it-on-your-phone)). Your data and `wrapped.config.json` live in `~/.claude-wrapped` (a claude.ai export goes in `~/.claude-wrapped/data/raw/claude-web.json`). To remove everything, delete `claude-wrapped` from the folder above and `~/.claude-wrapped`.
 
 - The file is about 100 MB: it carries its own JavaScript runtime.
 - It isn't signed. Installed with the script it runs as is; downloaded from the release page in a browser, macOS Gatekeeper blocks it and Windows SmartScreen warns.

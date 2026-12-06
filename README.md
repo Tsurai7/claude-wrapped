@@ -62,6 +62,10 @@ Create `wrapped.config.json` in the folder; every field is optional:
 - **Works with Claude Desktop.** The original counted messages, sessions, topics and the phrase of the year only from `~/.claude/history.jsonl`. Claude Desktop sessions barely reach that file (the screens showed a handful of messages instead of thousands), so the screens came out empty. Prompts now come from the session transcripts, with attachment and IDE wrappers stripped.
 - **New screens** inspired by [nateherkai/claude-wrapped](https://github.com/nateherkai/claude-wrapped): the receipts (how often Claude said "You're absolutely right", your "please", "thanks", "that's wrong", Esc presses), Claude's toolbox (tools, subagents, MCP, languages), your Claude type (an intro plus one of ten archetypes with a four-letter code). The cost screen also gets a top-X% estimate.
 - **Safer by default.** A website can no longer read your data through DNS rebinding while the server runs, even on Wi-Fi; the app sends a strict Content-Security-Policy; a malformed URL no longer crashes the server. Files with your prompt texts are owner-only, and `git log` on the repos it scans can't be made to run a program.
+- **Starts in seconds.** Transcripts are parsed in background workers at low priority, so the computer stays responsive, and git stats are collected in two passes. On a large history, a repeat run took 6 seconds instead of 44.
+- **Keeps your system language.** The agent used to switch the app to Russian when you wrote to it in Russian. Now the language follows the system unless you ask for the other one.
+- **Jump to any screen.** On a computer, a rail of marks sits to the left of the app: hover a mark to see the screen's name, click it to jump there. On a phone, the ☰ button opens a list of all screens.
+- **Open it on your phone, and only yours.** `npm run phone` collects your data, then prints a QR code and a link with a key that changes every run. Only the device that opened the link gets in, and Ctrl+C ends access. See [Open it on your phone](#open-it-on-your-phone).
 - `npm start` opens the browser by itself. A long "word of the year" now fits the screen.
 
 ## Preview

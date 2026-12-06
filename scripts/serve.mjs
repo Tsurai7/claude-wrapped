@@ -20,7 +20,11 @@ const TYPES = {
 };
 
 http.createServer(async (req, res) => {
-  let path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+  // DNS rebinding: a web page that points its own domain at 127.0.0.1 must not read wrapped.json.
+  const host = String(req.headers.host || '').replace(/:\d+$/, '');
+  if (HOST !== '0.0.0.0' && !['127.0.0.1', 'localhost', '[::1]'].includes(host)) { res.writeHead(403); return res.end('forbidden'); }
+  let path;
+  try { path = decodeURIComponent(new URL(req.url, 'http://x').pathname); } catch { res.writeHead(400); return res.end('bad request'); }
   if (path === '/') { res.writeHead(302, { location: '/app/' }); return res.end(); }
   if (path.endsWith('/')) path += 'index.html';
   const file = normalize(join(ROOT, path));

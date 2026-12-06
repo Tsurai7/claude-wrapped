@@ -3,6 +3,8 @@
 // heavy lines are skipped without parsing, and per-file results are cached by
 // size+mtime in data/raw/.cache so re-runs only read what changed.
 import { readdir, stat } from 'node:fs/promises';
+import { availableParallelism, setPriority } from 'node:os';
+import { Worker } from 'node:worker_threads';
 import { join, basename, extname } from 'node:path';
 import { lines, tryParse } from '../lib/jsonl.mjs';
 import { HOME, RAW, YEAR, bump, readJSON, writeJSON, log } from '../lib/util.mjs';
@@ -54,7 +56,7 @@ function extOf(path = '') {
   return e || basename(path).toLowerCase();
 }
 
-async function parseFile(path) {
+export async function parseFile(path) {
   const r = {
     session: basename(path, '.jsonl'),
     sub: /[\\/]subagents[\\/]/.test(path),
@@ -173,22 +175,55 @@ async function parseFile(path) {
   return { ...r, minutes: [...r.minutes], files: [...r.files] };
 }
 
+/**
+ * Parses `todo` ([path, size] pairs) and calls done(path, data) for each. JSON.parse of a few
+ * GB is CPU-bound, so a first run spreads the files over worker threads, biggest first so no
+ * worker is left with one huge file at the end. It stays gentle on the machine: half the
+ * cores at most, at low priority, so the rest of the computer stays responsive. A handful
+ * of changed files parse inline.
+ */
+async function parseAll(todo, done) {
+  const workers = todo.length < 40 ? 1 : Math.min(4, Math.floor(availableParallelism() / 2));
+  if (workers < 2) {
+    for (const [path] of todo) done(path, await parseFile(path));
+    return;
+  }
+  // nice 10 for the rest of `npm run collect` (it cannot be raised back without root);
+  // the server that `npm start` runs next is a separate process and keeps normal priority
+  try { setPriority(10); } catch {}
+  const queue = todo.slice().sort((a, b) => b[1] - a[1]).map(([path]) => path);
+  await Promise.all(Array.from({ length: workers }, () => new Promise((resolve, reject) => {
+    const w = new Worker(new URL('./transcript-worker.mjs', import.meta.url));
+    const next = () => (queue.length ? w.postMessage(queue.shift()) : w.terminate().then(resolve));
+    w.on('message', ({ path, data }) => { done(path, data); next(); });
+    w.on('error', reject);
+    next();
+  })));
+}
+
 export async function collectTranscripts({ fresh = false } = {}) {
   const files = await listTranscripts();
   const cache = (!fresh && (await readJSON(CACHE))) || {};
   const byFile = cache.version === CACHE_VERSION ? cache.files || {} : {};
-  const next = {};
-  let parsed = 0, bytes = 0;
+  const keys = {}, todo = [];
   const t0 = Date.now();
 
-  for (const [i, f] of files.entries()) {
+  for (const f of files) {
     const s = await stat(f);
-    const key = `${s.size}:${s.mtimeMs}`;
-    if (byFile[f]?.key === key) { next[f] = byFile[f]; continue; }
-    next[f] = { key, data: await parseFile(f) };
-    parsed++; bytes += s.size;
-    if (parsed % 25 === 0) log(`transcripts ${i + 1}/${files.length}, ${(bytes / 2 ** 30).toFixed(2)} GB parsed`);
+    keys[f] = `${s.size}:${s.mtimeMs}`;
+    if (byFile[f]?.key !== keys[f]) todo.push([f, s.size]);
   }
+  const parsedNow = {};
+  const total = todo.reduce((n, [, size]) => n + size, 0);
+  let parsed = 0, bytes = 0;
+  const sizes = Object.fromEntries(todo);
+  await parseAll(todo, (f, data) => {
+    parsedNow[f] = { key: keys[f], data };
+    parsed++; bytes += sizes[f];
+    if (parsed % 100 === 0) log(`transcripts ${parsed}/${todo.length}, ${(bytes / 2 ** 30).toFixed(2)} of ${(total / 2 ** 30).toFixed(2)} GB parsed`);
+  });
+  // in file order, as before: workers finish in any order
+  const next = Object.fromEntries(files.map((f) => [f, parsedNow[f] || byFile[f]]));
   await writeJSON(CACHE, { version: CACHE_VERSION, files: next }, false);
   log(`transcripts: ${files.length} files, ${parsed} parsed (${(bytes / 2 ** 30).toFixed(2)} GB) in ${((Date.now() - t0) / 1000).toFixed(1)}s`);
   return Object.values(next).map((x) => x.data).filter((x) => x.start);

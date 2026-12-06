@@ -11,7 +11,7 @@ The language of the texts in the result comes from `wrapped.config.json → lang
 | Source | Where | What is used |
 |---|---|---|
 | Claude Code history | `~/.claude/history.jsonl` | every prompt of the year: time, project folder, text (words, phrase of the year, length), slash commands. Kept for the whole year. |
-| Claude Code transcripts | `~/.claude/projects/**/*.jsonl` incl. subagents | tokens per model, cost written by Claude Code, tools, edited files, session titles. Claude Code deletes them after ~30 days, so they cover only the last weeks. Parsed results are cached by size+mtime in `data/raw/.cache`. |
+| Claude Code transcripts | `~/.claude/projects/**/*.jsonl` incl. subagents | tokens per model, cost written by Claude Code, tools, edited files, session titles. Claude Code deletes them after ~30 days, so they cover only the last weeks. Parsed results are cached by size+mtime in `data/raw/.cache`; a run with many uncached files parses them in worker threads (half the cores, at most 4, at low priority). |
 | Config | `~/.claude.json`, `~/.claude/stats-cache.json` | account name and creation date, plan (organization type + rate-limit tier), skill usage, model prices, and the `/stats` cache: exact tokens for the period it covers. |
 | Claude Desktop | `plan-usage-history.json` in the app folder | weekly-limit usage samples for the /usage chart. |
 | claude.ai | `data/raw/claude-web.json` (browser export) | conversations of the year with each message's time, model, project; account, plan, current usage, connectors, published artifacts. |

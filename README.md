@@ -16,7 +16,7 @@ It is a local, mobile-first web app: it runs on your computer and your data neve
 1. **Install Node.js.** Go to [nodejs.org](https://nodejs.org), download the LTS version (22 or newer) and run the installer with the default options.
 2. **Open Claude Desktop → Code tab → new session.** You don't need to pick a folder.
 3. **Paste and send:**
-   > Clone https://github.com/Tsurai7/claude-wrapped-2026 into ~/claude-wrapped-2026 and build my Claude Wrapped following the instructions in the repo.
+   > Clone https://github.com/Tsurai7/claude-wrapped into ~/claude-wrapped and build my Claude Wrapped following the instructions in the repo.
 4. **Wait a minute or two.** Claude reads your history (a few gigabytes take about a minute) and may ask which projects to hide.
 5. **Open** http://127.0.0.1:5174/app/ and press "Let's go" (that click also starts the sound). Swipe up or press ↓ / Space.
 6. **Before you share the summary card**, check it: it shows your project and session names.
@@ -26,11 +26,11 @@ It is a local, mobile-first web app: it runs on your computer and your data neve
 Open a terminal and run:
 
 ```bash
-git clone https://github.com/Tsurai7/claude-wrapped-2026.git
+git clone https://github.com/Tsurai7/claude-wrapped.git
 ```
 
 ```bash
-cd claude-wrapped-2026
+cd claude-wrapped
 ```
 
 ```bash

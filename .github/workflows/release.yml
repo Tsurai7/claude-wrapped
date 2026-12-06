@@ -1,0 +1,27 @@
+# Build only: tests run locally before tagging (AGENTS.md).
+name: release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      # Bun cross-compiles every target and ad-hoc signs the macOS arm64 binary
+      - run: bun scripts/build-bin.mjs all
+      - name: SHA-256 sums
+        working-directory: dist
+        run: sha256sum claude-wrapped-* > SHA256SUMS
+      - name: GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/claude-wrapped-* dist/SHA256SUMS --title "$GITHUB_REF_NAME" --generate-notes

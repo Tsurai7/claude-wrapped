@@ -188,15 +188,16 @@ async function parseAll(todo, done) {
     for (const [path] of todo) done(path, await parseFile(path));
     return;
   }
-  // nice 10 for the rest of `npm run collect` (it cannot be raised back without root);
-  // the server that `npm start` runs next is a separate process and keeps normal priority
+  // nice 10 for the rest of `npm run collect`, git children included (it cannot be raised back
+  // without root); the server that `npm start` runs next is a separate process at normal priority
   try { setPriority(10); } catch {}
   const queue = todo.slice().sort((a, b) => b[1] - a[1]).map(([path]) => path);
   await Promise.all(Array.from({ length: workers }, () => new Promise((resolve, reject) => {
     const w = new Worker(new URL('./transcript-worker.mjs', import.meta.url));
     const next = () => (queue.length ? w.postMessage(queue.shift()) : w.terminate().then(resolve));
     w.on('message', ({ path, data }) => { done(path, data); next(); });
-    w.on('error', reject);
+    // one failed file fails the step, as before; stop the other workers instead of parsing on
+    w.on('error', (e) => { queue.length = 0; reject(e); });
     next();
   })));
 }

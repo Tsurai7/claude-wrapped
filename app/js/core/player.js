@@ -6,6 +6,7 @@ import { h } from './dom.js';
 import { tween, ease, blurIn, Aborted } from './anim.js';
 import { layer as makeLayer } from '../gl/background.js';
 import { topBar } from '../ui/chrome.js';
+import { screenNav } from '../ui/screens.js';
 import { tr } from '../i18n/index.js';
 
 const SLIDE_MS = 720;
@@ -17,8 +18,10 @@ export function createPlayer({ root, stories, data, bg, music }) {
   const next = h('button.next', { type: 'button', 'aria-label': tr('nav.next'), onclick: () => go(index + 1) },
     h('span.next-label', tr('nav.next')), h('span.next-circle', arrowDown()));
   const cta = h('div.cta');
-  const bar = topBar({ onBack: () => go(index - 1), onMute: () => music.toggleMute() });
-  root.append(stage, bar.el, progress, next, cta);
+  const nav = screenNav({ stories, onGo: (i) => go(i) });
+  const bar = topBar({ onBack: () => go(index - 1), onMute: () => music.toggleMute(), menu: nav.toggle });
+  root.append(stage, bar.el, progress, next, cta, nav.list);
+  root.after(nav.rail); // beside the app, not inside it
 
   let index = -1;
   let current = null; // { story, el, abort, ctx }
@@ -59,6 +62,7 @@ export function createPlayer({ root, stories, data, bg, music }) {
     root.dataset.chrome = story.chrome || 'full';
     bar.setTrack(story.track === false ? null : trackFor(rec.i));
     bar.setBackVisible(rec.i > 0);
+    nav.set(rec.i, story.chrome !== 'none');
     music.setMood(story.mood || { energy: 0.5 });
     history.replaceState(null, '', `#${story.id}`);
 
@@ -208,6 +212,7 @@ export function createPlayer({ root, stories, data, bg, music }) {
   }, { passive: false });
 
   window.addEventListener('keydown', (e) => {
+    if (nav.open || e.target.closest?.('.rail')) return; // keys belong to the screen list / rail then
     if (['ArrowDown', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); go(index + 1); }
     if (['ArrowUp', 'PageUp'].includes(e.key)) { e.preventDefault(); go(index - 1); }
     if (e.key === 'm' || e.key === 'ь') bar.setMuted(music.toggleMute());

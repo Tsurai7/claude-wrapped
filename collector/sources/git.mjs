@@ -32,8 +32,12 @@ const SEP = '\u001e';
 const FORMAT = `--format=${SEP}%H%x09%aI%x09%B`;
 
 function gitLog(dir, args, input) {
-  // a repo's own .git/config could make git run a program (gpg.program for signed commits)
-  const p = run('git', ['-C', dir, 'log', '--no-show-signature', '--no-textconv', '--no-ext-diff', ...args, FORMAT], { maxBuffer: 256 * 1024 * 1024 });
+  // a repo's own .git/config could make git run a program: gpg.program for signed commits, or
+  // remote.*.uploadpack when a partial clone fetches missing files for a diff (GIT_NO_LAZY_FETCH)
+  const p = run('git', ['-C', dir, 'log', '--no-show-signature', '--no-textconv', '--no-ext-diff', ...args, FORMAT], {
+    maxBuffer: 256 * 1024 * 1024,
+    env: { ...process.env, GIT_NO_LAZY_FETCH: '1' },
+  });
   // git can exit before reading stdin; the EPIPE would otherwise crash the collector
   if (input != null) p.child.stdin.on('error', () => {}).end(input);
   return p.then((r) => r.stdout, () => '');
@@ -88,11 +92,18 @@ export async function collectGit() {
   const seen = new Set();
   const owns = logs.map((out) => parse(out).filter((c) => !seen.has(c.hash) && seen.add(c.hash)));
   // Pass 2: line counts are only reported for Claude commits, so diff just those, once each.
-  await pool(repos.map((dir, i) => [dir, owns[i].filter((c) => c.claude)]), async ([dir, claude]) => {
+  // Only real hashes go back to git: a message containing the separator byte parses into a fake
+  // commit, and its text on stdin would make git fail for the whole repo.
+  const HASH = /^[0-9a-f]{40}([0-9a-f]{24})?$/;
+  await pool(repos.map((dir, i) => [dir, owns[i].filter((c) => c.claude && HASH.test(c.hash))]), async ([dir, claude]) => {
     if (!claude.length) return;
     const out = await gitLog(dir, ['--no-walk=unsorted', '--stdin', '--shortstat'], claude.map((c) => c.hash).join('\n') + '\n');
     const diffs = new Map(parse(out).map((c) => [c.hash, c]));
-    for (const c of claude) ({ added: c.added, removed: c.removed } = diffs.get(c.hash) || { added: 0, removed: 0 });
+    for (const c of claude) {
+      const d = diffs.get(c.hash);
+      c.added = d?.added ?? 0;
+      c.removed = d?.removed ?? 0;
+    }
   });
   const stats = repos.map((dir, i) => summarize(dir, owns[i])).filter((r) => r.commits > 0);
   stats.sort((a, b) => b.claudeCommits - a.claudeCommits);

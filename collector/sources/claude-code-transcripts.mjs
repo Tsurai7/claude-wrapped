@@ -1,7 +1,7 @@
 // Claude Code transcripts: ~/.claude/projects/<cwd-slug>/<session>.jsonl
 // (+ <session>/subagents/agent-*.jsonl). Several GB, so every file is streamed,
 // heavy lines are skipped without parsing, and per-file results are cached by
-// size+mtime in data/raw/.cache so re-runs only read what changed.
+// year+size+mtime in data/raw/.cache so re-runs only read what changed.
 import { readdir, stat } from 'node:fs/promises';
 import { availableParallelism, setPriority } from 'node:os';
 import { Worker } from 'node:worker_threads';
@@ -216,7 +216,8 @@ export async function collectTranscripts({ fresh = false } = {}) {
 
   for (const f of files) {
     const s = await stat(f);
-    keys[f] = `${s.size}:${s.mtimeMs}`;
+    // parsing keeps only YEAR's lines, so a file read for another year must be read again
+    keys[f] = `${YEAR}:${s.size}:${s.mtimeMs}`;
     if (byFile[f]?.key !== keys[f]) todo.push([f, s.size]);
   }
   const parsedNow = {};

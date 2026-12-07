@@ -7,11 +7,11 @@ import { availableParallelism, setPriority } from 'node:os';
 import { Worker } from 'node:worker_threads';
 import { join, basename, extname } from 'node:path';
 import { lines, tryParse } from '../lib/jsonl.mjs';
-import { HOME, RAW, YEAR, bump, readJSON, writeJSON, log } from '../lib/util.mjs';
+import { HOME, RAW, YEAR, bump, mergeCounts, readJSON, writeJSON, log } from '../lib/util.mjs';
 
 const PROJECTS = join(HOME, '.claude', 'projects');
 const CACHE = join(RAW, '.cache', 'transcripts.json');
-const CACHE_VERSION = 8;
+const CACHE_VERSION = 9;
 const PROMPT_MAX = 4000; // a pasted log is not worth caching whole
 // Claude's catchphrase, in either language of the Wrapped.
 const ABSOLUTELY_RIGHT = /absolutely right|(?:абсолютно|совершенно|полностью) прав(?:а|ы)?(?!\p{L})/iu;
@@ -64,7 +64,10 @@ export async function parseFile(path) {
     cwd: null, title: null, start: null, end: null,
     minutes: new Set(), // epoch minutes with activity (cheap to union later)
     prompts: 0, images: 0, assistantMsgs: 0, outChars: 0, compactions: 0,
-    tokens: {}, tools: {}, bash: {}, exts: {}, files: new Set(), skills: {}, agents: {}, mcp: {},
+    bash: {}, files: new Set(), skills: {},
+    // by message id: a resumed session's file repeats the replies of the one it continues,
+    // so collectTranscripts counts each reply once across files
+    replies: {},
     webSearches: 0, cost: 0, linesAdded: 0, linesRemoved: 0, models: {},
     // ids, not counts: a resumed session's file repeats the lines of the one it continues
     interrupts: [], absolutelyRight: [],
@@ -136,17 +139,14 @@ export async function parseFile(path) {
         const id = m.id || d.requestId || d.uuid;
         const model = m.model;
         if (!model || model === '<synthetic>') break;
+        // one reply is written as one line per content block, each with the same id and usage
+        const reply = (r.replies[id] ||= { model });
         if (!seen.has(id)) {
           seen.add(id);
           r.assistantMsgs++;
           bump(r.models, model);
           const u = m.usage || {};
-          const t = (r.tokens[model] ||= { in: 0, out: 0, cacheRead: 0, cacheWrite: 0, thinking: 0 });
-          t.in += u.input_tokens || 0;
-          t.out += u.output_tokens || 0;
-          t.cacheRead += u.cache_read_input_tokens || 0;
-          t.cacheWrite += u.cache_creation_input_tokens || 0;
-          t.thinking += u.output_tokens_details?.thinking_tokens || 0;
+          reply.tokens = [u.input_tokens || 0, u.output_tokens || 0, u.cache_read_input_tokens || 0, u.cache_creation_input_tokens || 0, u.output_tokens_details?.thinking_tokens || 0];
           r.webSearches += u.server_tool_use?.web_search_requests || 0;
         }
         for (const b of m.content || []) {
@@ -158,17 +158,17 @@ export async function parseFile(path) {
           const name = b.name || '?';
           const input = b.input || {};
           if (name.startsWith('mcp__')) {
-            bump(r.mcp, name.split('__')[1]);
-            bump(r.tools, 'MCP');
-          } else bump(r.tools, name);
+            bump((reply.mcp ||= {}), name.split('__')[1]);
+            bump((reply.tools ||= {}), 'MCP');
+          } else bump((reply.tools ||= {}), name);
           if (name === 'Bash') for (const w of shellWords(input.command)) bump(r.bash, w);
           if (EDIT_TOOLS.has(name) && (input.file_path || input.notebook_path)) {
             const p = input.file_path || input.notebook_path;
             r.files.add(p);
-            bump(r.exts, extOf(p));
+            bump((reply.exts ||= {}), extOf(p));
           }
           if (name === 'Skill') bump(r.skills, input.skill || input.command);
-          if (name === 'Agent' || name === 'Task') bump(r.agents, input.subagent_type || 'general-purpose');
+          if (name === 'Agent' || name === 'Task') bump((reply.agents ||= {}), input.subagent_type || 'general-purpose');
         }
         break;
       }
@@ -234,5 +234,18 @@ export async function collectTranscripts({ fresh = false } = {}) {
   const next = Object.fromEntries(files.map((f) => [f, parsedNow[f] || byFile[f]]));
   await writeJSON(CACHE, { version: CACHE_VERSION, files: next }, false);
   log(`transcripts: ${files.length} files, ${parsed} parsed (${(bytes / 2 ** 30).toFixed(2)} GB) in ${((Date.now() - t0) / 1000).toFixed(1)}s`);
-  return Object.values(next).map((x) => x.data).filter((x) => x.start);
+  const counted = new Set();
+  return Object.values(next).map((x) => x.data).filter((x) => x.start).map(({ replies, ...t }) => {
+    const out = { ...t, tokens: {}, tools: {}, agents: {}, mcp: {}, exts: {} };
+    for (const [id, x] of Object.entries(replies)) {
+      if (counted.has(id)) continue;
+      counted.add(id);
+      if (x.tokens) {
+        const k = (out.tokens[x.model] ||= { in: 0, out: 0, cacheRead: 0, cacheWrite: 0, thinking: 0 });
+        ['in', 'out', 'cacheRead', 'cacheWrite', 'thinking'].forEach((f, i) => { k[f] += x.tokens[i]; });
+      }
+      for (const f of ['tools', 'agents', 'mcp', 'exts']) mergeCounts(out[f], x[f]);
+    }
+    return out;
+  });
 }

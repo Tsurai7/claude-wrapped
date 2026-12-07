@@ -23,8 +23,7 @@ test('a reply over 200 KB keeps its usage', async () => {
   writeFileSync(path, lines.map((l) => JSON.stringify(l)).join('\n') + '\n');
   const { parseFile } = await import('../collector/sources/claude-code-transcripts.mjs');
   const r = await parseFile(path);
-  assert.deepEqual(r.tokens['claude-opus-5-5'], { in: 100, out: 60000, cacheRead: 0, cacheWrite: 0, thinking: 0 });
-  assert.equal(r.tools.Write, 1);
+  assert.deepEqual(r.replies.m1, { model: 'claude-opus-5-5', tokens: [100, 60000, 0, 0, 0], tools: { Write: 1 }, exts: { ts: 1 } });
   assert.deepEqual(r.files, ['/work/app/big.ts']);
   assert.equal(r.prompts, 0);
 });

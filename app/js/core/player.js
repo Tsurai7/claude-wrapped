@@ -27,6 +27,12 @@ export function createPlayer({ root, stories, data, bg, music }) {
   let current = null; // { story, el, abort, ctx }
   let busy = false;
 
+  // Home starts the music, but a reload resumes mid-story (#id) and skips it: the first touch
+  // or key starts it then. The sound button and the M key go to toggleMute, which starts it.
+  const muteKey = (e) => e.key === 'm' || e.key === 'ь';
+  const wake = (e) => { if (!muteKey(e) && !e.target.closest?.('.mute')) music.wake(); };
+  for (const type of ['pointerdown', 'pointerup', 'keydown']) window.addEventListener(type, wake, true);
+
   (function loop() {
     bg.draw(music.pulse());
     requestAnimationFrame(loop);
@@ -216,7 +222,7 @@ export function createPlayer({ root, stories, data, bg, music }) {
     if ((e.key === 'Enter' || e.key === ' ') && e.target.closest?.('button')) return; // a focused button handles them
     if (['ArrowDown', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); go(index + 1); }
     if (['ArrowUp', 'PageUp'].includes(e.key)) { e.preventDefault(); go(index - 1); }
-    if (e.key === 'm' || e.key === 'ь') bar.setMuted(music.toggleMute());
+    if (muteKey(e)) bar.setMuted(music.toggleMute());
   });
 
   const api = {

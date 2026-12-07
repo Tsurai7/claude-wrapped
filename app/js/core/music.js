@@ -144,6 +144,11 @@ export function createMusic() {
     o.start(t); o.stop(t + 0.3);
   }
 
+  // iOS pauses the audio on a lock screen or a call ("interrupted") and leaves it paused.
+  // Without a gesture it may refuse to resume: the next touch tries again (wake).
+  const resume = () => { if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {}); };
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) resume(); });
+
   function schedule() {
     const spb = 60 / 100 / 4; // 16th notes at 100 bpm
     while (nextStep < ctx.currentTime + 0.15) {
@@ -178,12 +183,18 @@ export function createMusic() {
       out.gain.cancelScheduledValues(ctx.currentTime);
       out.gain.linearRampToValueAtTime(muted ? 0 : 0.7, ctx.currentTime + 1.2);
     },
+    /** From any user gesture: starts the music if nothing has yet, otherwise resumes it. */
+    wake() {
+      if (ctx) resume();
+      else this.start();
+    },
     /** Change energy (0..1), key and progression at the next bar line. */
     setMood(next) { pending = { ...mood, ...pending, ...next }; },
     get muted() { return muted; },
     toggleMute() {
+      if (!ctx) { this.start(); return muted; } // nothing plays yet: the button turns the sound on
       muted = !muted;
-      if (ctx) out.gain.setTargetAtTime(muted ? 0 : 0.7, ctx.currentTime, 0.08);
+      out.gain.setTargetAtTime(muted ? 0 : 0.7, ctx.currentTime, 0.08);
       return muted;
     },
     /** 0..1 pulse that decays after each kick; a slow swell when there is no kick. */

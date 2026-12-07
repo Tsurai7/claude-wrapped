@@ -79,7 +79,7 @@ Pick the first route that works:
   to type `allow pasting` first). Send the user exactly those steps.
 - **No claude.ai usage.** Skip it.
 
-The download lands in `~/Downloads`; `npm run collect` copies the newest
+The download lands in `~/Downloads`; `npm run collect` moves the newest
 `claude-web*.json` into `data/raw/` by itself. Things that do not work, so don't retry
 them: `fetch` from claude.ai to a localhost server (blocked by the site's CSP) and
 DevTools `copy()` from an unfocused tab (hangs).

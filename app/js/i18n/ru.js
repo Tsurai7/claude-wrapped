@@ -1,7 +1,7 @@
 // Russian interface texts. Same keys as en.js; add a string to both files.
 // Plain and direct, no metaphors, no dashes (skills/claude-wrapped/references/quality.md).
 // plural(n, one, few, many) picks the word form, g(m, f) the verb gender.
-import { num, plural, g } from '../core/format.js';
+import { num, dec, plural, g } from '../core/format.js';
 
 const KINDS = {
   page: ['страница', 'страницы', 'страниц'], doc: ['документ', 'документа', 'документов'],
@@ -158,7 +158,7 @@ export default {
   'twin.factMine': 'Ты чаще всего пишешь в',
   'twin.factTheirs': 'В это время там',
   'twin.factDiff': 'Разница во времени',
-  'twin.hours': ({ n }) => `${n} ${n === 1 ? 'час' : n < 5 ? 'часа' : 'часов'}`,
+  'twin.hours': ({ n }) => `${dec(n, 0, 2)} ${Number.isInteger(n) ? plural(n, 'час', 'часа', 'часов') : 'часа'}`,
   'twin.factFirst': 'Первый чат с Claude',
   'twin.pair': ({ a, b }) => `${a} и ${b}`,
   'twin.when': ({ mine, city, theirs }) => `Когда у тебя ${mine} и ты пишешь Claude чаще всего, в городе ${city} ${theirs}.`,

@@ -55,47 +55,61 @@ export function createBackground(canvas, { landUrl, scale = 1 } = {}) {
     if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
     return s;
   };
-  const prog = gl.createProgram();
-  gl.attachShader(prog, compile(gl.VERTEX_SHADER, VERT));
-  gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, FRAG));
-  gl.linkProgram(prog);
-  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
-  gl.useProgram(prog);
-
-  const buf = gl.createBuffer();
-  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-  const aPos = gl.getAttribLocation(prog, 'aPos');
-  gl.enableVertexAttribArray(aPos);
-  gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
 
   const U = {};
-  const names = ['uRes', 'uClock', 'uBg', 'uBeat', 'uLand', 'uMix'];
-  for (const s of ['A', 'B']) for (const n of ['uScene', 'uPal', 'uTime', 'uAmount', 'uParams', 'uShift', 'uFx']) names.push(n + s);
-  for (const n of names) U[n] = gl.getUniformLocation(prog, n);
+  let tex, land = null; // the land picture, kept to upload again into a new context
+  const uploadLand = () => {
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, land);
+  };
+  // Every GL object belongs to one context, so a restored context needs all of them again.
+  function init() {
+    const prog = gl.createProgram();
+    gl.attachShader(prog, compile(gl.VERTEX_SHADER, VERT));
+    gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, FRAG));
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+    gl.useProgram(prog);
 
-  // Land texture: black until the TopoJSON arrives.
-  const tex = gl.createTexture();
-  gl.bindTexture(gl.TEXTURE_2D, tex);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 255]));
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-  gl.uniform1i(U.uLand, 0);
+    const buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    const aPos = gl.getAttribLocation(prog, 'aPos');
+    gl.enableVertexAttribArray(aPos);
+    gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+
+    const names = ['uRes', 'uClock', 'uBg', 'uBeat', 'uLand', 'uMix'];
+    for (const s of ['A', 'B']) for (const n of ['uScene', 'uPal', 'uTime', 'uAmount', 'uParams', 'uShift', 'uFx']) names.push(n + s);
+    for (const n of names) U[n] = gl.getUniformLocation(prog, n);
+
+    // Land texture: black until the TopoJSON arrives.
+    tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 255]));
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    if (land) uploadLand();
+    gl.uniform1i(U.uLand, 0);
+    gl.uniform3fv(U.uBg, hexToRgb(BG));
+  }
+  init();
   const ready = landUrl
-    ? landCanvas(landUrl).then((c) => {
-        gl.bindTexture(gl.TEXTURE_2D, tex);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
-      }).catch((e) => console.warn('land texture', e))
+    ? landCanvas(landUrl).then((c) => { land = c; uploadLand(); }).catch((e) => console.warn('land texture', e))
     : Promise.resolve();
+
+  // A phone takes the context away under memory pressure or after switching apps (iOS often).
+  // Without preventDefault the browser never gives it back and the background stays black.
+  let lost = false;
+  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); lost = true; });
+  canvas.addEventListener('webglcontextrestored', () => { init(); lost = false; });
 
   const palCache = new Map();
   const pal = (name) => {
     if (!palCache.has(name)) palCache.set(name, new Float32Array((PALETTES[name] || PALETTES.indigoLime).flatMap(hexToRgb)));
     return palCache.get(name);
   };
-  gl.uniform3fv(U.uBg, hexToRgb(BG));
 
   let dpr = 1;
   function resize() {
@@ -128,6 +142,7 @@ export function createBackground(canvas, { landUrl, scale = 1 } = {}) {
   const t0 = performance.now();
   let last = t0;
   function draw(beat = 0) {
+    if (lost) return;
     resize();
     const now = performance.now();
     const dt = Math.min(0.1, (now - last) / 1000);

@@ -6,19 +6,26 @@ import { blurIn, reveal, countUp, hide, wait, ease, setDigits, settleDigits } fr
 import { layer } from '../gl/background.js';
 import { tr } from '../i18n/index.js';
 
-export const ageIntro = statement({
-  id: 'age-intro',
-  scene: 'arcs', palette: 'indigoLime', color: 'c-lilac',
-  title: () => tr('age.introTitle'),
-  sub: () => tr('age.introSub'),
-  mood: { energy: 0.5, prog: 2 },
-  params: [1.15, 0, 0, 0],
-});
+// The age is read from Claude Code prompts; with none it would be the formula's starting value.
+const noPrompts = (d) => !d.words?.prompts;
+
+export const ageIntro = {
+  ...statement({
+    id: 'age-intro',
+    scene: 'arcs', palette: 'indigoLime', color: 'c-lilac',
+    title: () => tr('age.introTitle'),
+    sub: () => tr('age.introSub'),
+    mood: { energy: 0.5, prog: 2 },
+    params: [1.15, 0, 0, 0],
+  }),
+  skip: noPrompts,
+};
 
 export const age = {
   id: 'age',
   duration: 7000,
   mood: { energy: 0.65 },
+  skip: noPrompts,
   layer: () => layer('arcs', 'indigoLime'),
   build({ data }) {
     const l = h('p.label.c-lilac', tr('age.label'));

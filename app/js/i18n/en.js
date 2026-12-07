@@ -2,7 +2,7 @@
 // Short, warm and plain, the way an English year-in-review reads. Not a word-for-word
 // translation. Product terms stay as they are: Claude Code, claude.ai, artifacts, tokens.
 // p(n, one, other) picks the word form; English needs no verb gender.
-import { num, pluralEn as p } from '../core/format.js';
+import { num, dec, pluralEn as p } from '../core/format.js';
 
 const KINDS = {
   page: ['page', 'pages'], doc: ['doc', 'docs'], slides: ['slide deck', 'slide decks'],
@@ -157,7 +157,7 @@ export default {
   'twin.factMine': 'You write most at',
   'twin.factTheirs': 'The time there',
   'twin.factDiff': 'Time difference',
-  'twin.hours': ({ n }) => `${n} ${p(n, 'hour', 'hours')}`,
+  'twin.hours': ({ n }) => `${dec(n, 0, 2)} ${n === 1 ? 'hour' : 'hours'}`,
   'twin.factFirst': 'First chat with Claude',
   'twin.pair': ({ a, b }) => `${a} and ${b}`,
   'twin.when': ({ mine, city, theirs }) => `When it’s ${mine} for you and you write to Claude the most, it’s ${theirs} in ${city}.`,

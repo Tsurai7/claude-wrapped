@@ -16,12 +16,14 @@ const rad = (deg) => (deg * Math.PI) / 180;
 const overview = (d) => [rad(d?.place?.lon ?? 30), -rad(12), 0.62, -0.33]; // under the centred question
 const close = (t) => [rad(t.lon), -rad(t.lat - 55), 1.4, -0.66];
 const pad = (n) => String(n).padStart(2, '0');
-// Your busiest minute of the day and the same moment on the twin's clock.
-function clocks(data) {
+// Your busiest minute of the day, the same moment on the twin's clock and the difference in
+// hours. Counted in minutes: from a half-hour zone (India, Iran) the twin is 8.5 hours away.
+export function twinTimes(data) {
   const t = data.twin, p = data.persona;
-  const shift = t.yourPeak - t.twinPeak;
+  const shift = Math.round((((t.yourPeak - t.twinPeak) % 24 + 24) % 24) * 60);
   const [hh, mm] = (p?.peakTime || `${pad(t.yourPeak)}:00`).split(':').map(Number);
-  return { mine: clock(hh, mm), theirs: clock((hh - shift + 24) % 24, mm) };
+  const theirs = (hh * 60 + mm - shift + 1440) % 1440;
+  return { mine: clock(hh, mm), theirs: clock(Math.floor(theirs / 60), theirs % 60), hours: shift / 60 };
 }
 
 export const twinIntro = {
@@ -45,12 +47,12 @@ export const twin = {
   build({ data }) {
     const t = data.twin;
     const pin = h('div.twin-pin');
-    const diff = ((t.yourPeak - t.twinPeak) + 24) % 24;
+    const { mine, theirs, hours } = twinTimes(data);
     const l = h('p.label.c-cyan', tr('twin.label'));
     const city = h('h2.display.c-cyan', `${t.city}, ${t.country}`);
     const facts = h('div.facts',
-      [[tr('twin.factMine'), clocks(data).mine], [tr('twin.factTheirs'), clocks(data).theirs],
-        [tr('twin.factDiff'), tr('twin.hours', { n: diff })], [tr('twin.factFirst'), t.joined ? monthYear(t.joined) : '']]
+      [[tr('twin.factMine'), mine], [tr('twin.factTheirs'), theirs],
+        [tr('twin.factDiff'), tr('twin.hours', { n: hours })], [tr('twin.factFirst'), t.joined ? monthYear(t.joined) : '']]
         .filter(([, v]) => v)
         .map(([k, v]) => h('div.fact', h('small', k), h('b', v))));
     hide(pin, l, city, facts.children);
@@ -81,7 +83,7 @@ export const twinConnect = {
   layer: (d) => layer('globe', 'globe', { params: d?.twin ? close(d.twin) : overview(d) }),
   build({ data }) {
     const t = data.twin;
-    const { mine, theirs: twinTime } = clocks(data);
+    const { mine, theirs: twinTime } = twinTimes(data);
     const me = h('div.avatar-bubble.me', h('span', (data.user.name || '?')[0]), h('small', data.place.city, h('br'), mine));
     const tw = h('div.avatar-bubble.tw', h('span', '?'), h('small', t.city, h('br'), twinTime));
     const goo = h('div.goo', me, tw);

@@ -6,7 +6,7 @@ import { layer } from '../gl/background.js';
 import { num } from '../core/format.js';
 import { spark } from '../ui/logo.js';
 import { ico } from '../ui/chrome.js';
-import { shareSummary } from '../ui/share.js';
+import { shareSummary, prepareSummary } from '../ui/share.js';
 import { projectImage } from './artists.js';
 import { coverUrl } from '../ui/cover.js';
 import { tr } from '../i18n/index.js';
@@ -54,7 +54,9 @@ export const summary = {
       const btn = root.querySelector('.cta .pill-btn');
       if (btn) btn.textContent = tr('share.drawing');
       const how = await shareSummary(data, { imageSrc: heroImage(data, 600) });
-      if (btn) { btn.textContent = tr(how === 'shared' ? 'share.done' : 'share.saved'); setTimeout(() => { btn.textContent = tr('share.cta'); }, 2500); }
+      if (!btn) return;
+      btn.textContent = tr({ shared: 'share.done', downloaded: 'share.saved', cancelled: 'share.cta' }[how]);
+      if (how !== 'cancelled') setTimeout(() => { btn.textContent = tr('share.cta'); }, 2500);
     },
   },
   build({ data }) {
@@ -73,11 +75,12 @@ export const summary = {
     wrap.refs = { card, rows: [pic, ...cols.children, ...stats.children] };
     return wrap;
   },
-  async play({ el, signal }) {
+  async play({ el, data, signal }) {
     const x = el.querySelector('.summary').refs;
     hide(x.rows);
     await animate(x.card, [{ opacity: 0, transform: 'translateY(30%) scale(.9)' }, { opacity: 1, transform: 'none' }], { duration: 900, easing: EASE_CSS.spring }, signal);
     await stagger(x.rows, { gap: 110, y: 16, blur: 6 }, signal);
+    prepareSummary(data, { imageSrc: heroImage(data, 600) }); // after the animation: drawing blocks the page for a moment
   },
 };
 

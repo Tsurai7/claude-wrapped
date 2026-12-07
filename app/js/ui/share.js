@@ -111,15 +111,35 @@ export async function renderSummary(data, { imageSrc, accent = '#9a8cff' } = {})
   return c;
 }
 
+// Drawing takes a moment, and Safari opens the share sheet only right after a tap: drawn on the
+// tap, the card used the tap up and was downloaded instead. The summary story draws it ahead.
+let prepared = null;
+export function prepareSummary(data, opts) {
+  if (prepared?.data !== data) {
+    const file = renderSummary(data, opts)
+      .then((canvas) => new Promise((res) => canvas.toBlob(res, 'image/png')))
+      .then((blob) => new File([blob], `claude-wrapped-${data.meta.year}.png`, { type: 'image/png' }));
+    prepared = { data, file };
+  }
+  return prepared.file;
+}
+
 export async function shareSummary(data, opts) {
-  const canvas = await renderSummary(data, opts);
-  const blob = await new Promise((res) => canvas.toBlob(res, 'image/png'));
-  const file = new File([blob], `claude-wrapped-${data.meta.year}.png`, { type: 'image/png' });
+  return shareFile(await prepareSummary(data, opts), `Claude Wrapped ${data.meta.year}`);
+}
+
+/** The share sheet when the browser can share files (not on plain http), otherwise a download. */
+export async function shareFile(file, title) {
   if (navigator.canShare?.({ files: [file] })) {
-    try { await navigator.share({ files: [file], title: `Claude Wrapped ${data.meta.year}` }); return 'shared'; } catch { /* cancelled */ }
+    try {
+      await navigator.share({ files: [file], title });
+      return 'shared';
+    } catch (e) {
+      if (e.name === 'AbortError') return 'cancelled'; // the user closed the sheet
+    }
   }
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
+  a.href = URL.createObjectURL(file);
   a.download = file.name;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);

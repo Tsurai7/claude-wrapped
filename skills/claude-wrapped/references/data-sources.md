@@ -31,7 +31,7 @@ the year's first conversation are returned.
 
 `npm run claude-ai` wraps it into `.tmp/claude-ai-console.js`, which runs the function and
 downloads the result as `claude-web.json`, and copies that snippet to the clipboard.
-`npm run collect` adopts the newest `~/Downloads/claude-web*.json` that is newer than
+`npm run collect` moves in the newest `~/Downloads/claude-web*.json` that is newer than
 `data/raw/claude-web.json`.
 
 Ways that fail, found while building this: `fetch()` from the page to a local server

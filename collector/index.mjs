@@ -3,13 +3,13 @@
 // claude.ai (data/raw/claude-web.json, see collector/browser/), and writes
 // data/wrapped.json for the app. Personal data stays in data/ (git-ignored).
 import { join } from 'node:path';
-import { readdir, stat, copyFile, mkdir } from 'node:fs/promises';
+import { readdir, stat, mkdir } from 'node:fs/promises';
 import { collectTranscripts } from './sources/claude-code-transcripts.mjs';
 import { collectHistory } from './sources/claude-code-history.mjs';
 import { collectLocalConfig } from './sources/local-config.mjs';
 import { collectGit } from './sources/git.mjs';
 import { buildWrapped } from './build/wrapped.mjs';
-import { ROOT, DATA, RAW, HOME, YEAR, readJSON, writeJSON, exists, log } from './lib/util.mjs';
+import { ROOT, DATA, RAW, HOME, YEAR, readJSON, writeJSON, exists, moveFile, log } from './lib/util.mjs';
 import { say } from './lib/i18n.mjs';
 
 const args = new Set(process.argv.slice(2));
@@ -58,8 +58,8 @@ async function adoptDownload() {
   const since = (await exists(snippet)) ? (await stat(snippet)).mtimeMs : Infinity;
   if (best && best.mtimeMs > Math.max(current, since)) {
     await mkdir(RAW, { recursive: true });
-    await copyFile(join(dir, best.f), target);
-    log(say(`claude.ai export: взят ~/Downloads/${best.f}`, `claude.ai export: took ~/Downloads/${best.f}`));
+    await moveFile(join(dir, best.f), target); // chat titles and prompts stay only in data/
+    log(say(`claude.ai export: перенесён из ~/Downloads/${best.f}`, `claude.ai export: moved from ~/Downloads/${best.f}`));
   }
 }
 await adoptDownload();

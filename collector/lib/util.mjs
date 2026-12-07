@@ -1,4 +1,4 @@
-import { readFile, writeFile, mkdir, stat, chmod } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, stat, chmod, rename, copyFile, unlink } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { homedir } from 'node:os';
@@ -25,6 +25,17 @@ export async function writeJSON(path, value, pretty = true) {
   await mkdir(dirname(path), { recursive: true, mode: 0o700 });
   await writeFile(path, JSON.stringify(value, null, pretty ? 1 : 0), { mode: 0o600 });
   await chmod(path, 0o600); // mode above applies only to a new file
+}
+
+/** Moves a file, also to another disk (rename can't cross one). */
+export async function moveFile(from, to) {
+  try {
+    await rename(from, to);
+  } catch (e) {
+    if (e.code !== 'EXDEV') throw e;
+    await copyFile(from, to);
+    await unlink(from);
+  }
 }
 
 export async function exists(path) {

@@ -11,7 +11,7 @@ import { HOME, RAW, YEAR, bump, readJSON, writeJSON, log } from '../lib/util.mjs
 
 const PROJECTS = join(HOME, '.claude', 'projects');
 const CACHE = join(RAW, '.cache', 'transcripts.json');
-const CACHE_VERSION = 7;
+const CACHE_VERSION = 8;
 const PROMPT_MAX = 4000; // a pasted log is not worth caching whole
 // Claude's catchphrase, in either language of the Wrapped.
 const ABSOLUTELY_RIGHT = /absolutely right|(?:абсолютно|совершенно|полностью) прав(?:а|ы)?(?!\p{L})/iu;
@@ -86,7 +86,8 @@ export async function parseFile(path) {
     if (line.length > HEAVY && line.includes('"type":"user"') && !line.includes('"tool_result"')) {
       line = line.replace(/"data":"[A-Za-z0-9+/=]{1000,}"/g, '"data":""');
     }
-    if (line.length > HEAVY) {
+    // a reply this big (a long file written in one go) still carries its usage
+    if (line.length > HEAVY && !line.includes('"type":"assistant"')) {
       const ts = line.slice(-3000).match(/"timestamp":"([^"]+)"/) || line.slice(0, 3000).match(/"timestamp":"([^"]+)"/);
       if (ts) touch(ts[1]);
       continue;

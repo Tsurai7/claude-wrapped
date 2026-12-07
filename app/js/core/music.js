@@ -147,7 +147,11 @@ export function createMusic() {
   // iOS pauses the audio on a lock screen or a call ("interrupted") and leaves it paused.
   // Without a gesture it may refuse to resume: the next touch tries again (wake).
   const resume = () => { if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {}); };
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) resume(); });
+  // In a hidden tab nobody sees the stories, so the soundtrack stops too (and its CPU work).
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) resume();
+    else if (ctx?.state === 'running') ctx.suspend();
+  });
 
   function schedule() {
     const spb = 60 / 100 / 4; // 16th notes at 100 bpm

@@ -6,7 +6,7 @@ import { stat, realpath, readFile } from 'node:fs/promises';
 import { join, extname, normalize, dirname, basename, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFile } from 'node:child_process';
-import { randomBytes, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { networkInterfaces } from 'node:os';
 import { say } from '../collector/lib/i18n.mjs';
 import { qrTerminal } from './qr.mjs';
@@ -71,7 +71,12 @@ http.createServer(async (req, res) => {
     const builtIn = process.env.WRAPPED_APP && file.startsWith(join(ROOT, sep));
     if (!s.isFile() || (!builtIn && !servable(await realpath(file)))) throw new Error();
     const body = await readFile(file); // files inside the binary can't be streamed
-    res.writeHead(200, { 'content-type': TYPES[extname(file)] || 'application/octet-stream', 'cache-control': 'no-cache', ...SECURITY });
+    // a reload asks "changed?" and gets a 304 instead of every file again (a phone on Wi-Fi);
+    // from the content, as files inside the binary have no real modification time
+    const etag = `"${createHash('sha1').update(body).digest('base64url')}"`;
+    const headers = { 'content-type': TYPES[extname(file)] || 'application/octet-stream', 'cache-control': 'no-cache', etag, ...SECURITY };
+    if (req.headers['if-none-match'] === etag) { res.writeHead(304, headers); return res.end(); }
+    res.writeHead(200, headers);
     res.end(body);
   } catch {
     res.writeHead(404);

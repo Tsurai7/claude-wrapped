@@ -26,6 +26,10 @@ const stripWrappers = (t) => t.slice(0, 20_000).replace(PAIRED, ' ').replace(UNC
 // Line prefixes we never need: request blobs/shapes and file-history snapshots
 // make up most of the bytes.
 const SKIP_PREFIXES = ['{"type":"api-request', '{"type":"file-history', '{"type":"queue-operation'];
+// Attachment lines (files and context the app attached) are half of all bytes and never read.
+// They start with parentUuid, so SKIP_PREFIXES misses them, but their "attachment" key comes
+// within ~100 chars. Text can't fake it: a quote inside a JSON string is escaped.
+const isAttachment = (line) => line.lastIndexOf('"attachment":{', 160) !== -1;
 const HEAVY = 200_000; // a user line this big is a tool result carrying images
 const EDIT_TOOLS = new Set(['Edit', 'Write', 'MultiEdit', 'NotebookEdit']);
 
@@ -95,6 +99,7 @@ export async function parseFile(path) {
       if (ts) touch(ts[1]);
       continue;
     }
+    if (isAttachment(line)) continue; // after the heavy check, which still takes a time from a huge one
     const d = tryParse(line);
     if (!d) continue;
 

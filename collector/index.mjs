@@ -39,7 +39,7 @@ const [[history, transcripts], config, git] = await Promise.all([
     return [await step('Claude Code history', () => collectHistory(extra)), transcripts];
   })(),
   step('local config', collectLocalConfig),
-  args.has('--no-git') ? null : step('git', collectGit),
+  args.has('--no-git') ? null : step('git', () => collectGit({ fresh: args.has('--fresh') })),
 ]);
 // claude.ai export: data/raw/claude-web.json, or the newest claude-web*.json that the
 // console snippet (npm run claude-ai) saved to ~/Downloads, moved into data/raw.

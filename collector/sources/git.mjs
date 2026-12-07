@@ -3,9 +3,9 @@
 import { execFile } from 'node:child_process';
 import { availableParallelism } from 'node:os';
 import { promisify } from 'node:util';
-import { readdir } from 'node:fs/promises';
-import { join, basename } from 'node:path';
-import { HOME, YEAR } from '../lib/util.mjs';
+import { readdir, readFile, realpath } from 'node:fs/promises';
+import { join, basename, resolve } from 'node:path';
+import { HOME, RAW, YEAR, readJSON, writeJSON } from '../lib/util.mjs';
 import { config, isHiddenProject } from '../lib/config.mjs';
 
 const run = promisify(execFile);
@@ -27,6 +27,22 @@ async function findRepos() {
   for (const r of ROOTS) await walk(r, 0);
   return [...repos].filter((dir) => !isHiddenProject(dir));
 }
+
+// Worktrees of one repo share its commits, and `git log --all` in any of them lists all of them
+// (and every worktree's HEAD): one log per shared store is enough. A worktree's .git is a file
+// naming its folder inside the main .git, and that folder's `commondir` points to the store.
+async function storeOf(dir) {
+  const dotGit = join(dir, '.git');
+  const link = await readFile(dotGit, 'utf8').catch(() => null); // a folder: the repo's own store
+  if (link === null) return realpath(dotGit).catch(() => dotGit);
+  const gitDir = resolve(dir, link.replace(/^gitdir:\s*/, '').trim());
+  const common = await readFile(join(gitDir, 'commondir'), 'utf8').catch(() => null);
+  const store = common ? resolve(gitDir, common.trim()) : gitDir;
+  return realpath(store).catch(() => store);
+}
+
+// A commit's line counts never change, so diffs from earlier runs are kept by hash.
+const LINES_CACHE = join(RAW, '.cache', 'git-lines.json');
 
 const SEP = '\u001e';
 const FORMAT = `--format=${SEP}%H%x09%aI%x09%aE%x09%B`;
@@ -86,11 +102,14 @@ function summarize(dir, own) {
   };
 }
 
-export async function collectGit() {
+export async function collectGit({ fresh = false } = {}) {
   const repos = await findRepos();
   repos.sort();
   // Pass 1, no diffs: diffing every commit of every worktree was most of the time.
-  const logs = await pool(repos, (dir) => gitLog(dir, ['--all', `--since=${YEAR}-01-01`, `--until=${YEAR + 1}-01-01`]));
+  const stores = await Promise.all(repos.map(storeOf));
+  const logs = await pool(repos.map((dir, i) => [dir, i]), ([dir, i]) => (stores.indexOf(stores[i]) === i
+    ? gitLog(dir, ['--all', `--since=${YEAR}-01-01`, `--until=${YEAR + 1}-01-01`])
+    : ''));
   // Worktrees and clones share history: count every commit once, globally (first repo in sorted order wins).
   const seen = new Set();
   const firsts = logs.map((out) => parse(out).filter((c) => !seen.has(c.hash) && seen.add(c.hash)));
@@ -109,16 +128,21 @@ export async function collectGit() {
   // Only real hashes go back to git: a message containing the separator byte parses into a fake
   // commit, and its text on stdin would make git fail for the whole repo.
   const HASH = /^[0-9a-f]{40}([0-9a-f]{24})?$/;
+  const known = (!fresh && (await readJSON(LINES_CACHE))?.lines) || {};
+  const lines = {};
   await pool(repos.map((dir, i) => [dir, owns[i].filter((c) => c.claude && HASH.test(c.hash))]), async ([dir, claude]) => {
-    if (!claude.length) return;
-    const out = await gitLog(dir, ['--no-walk=unsorted', '--stdin', '--shortstat'], claude.map((c) => c.hash).join('\n') + '\n');
-    const diffs = new Map(parse(out).map((c) => [c.hash, c]));
+    const todo = claude.filter((c) => !known[c.hash]);
+    if (todo.length) {
+      const out = await gitLog(dir, ['--no-walk=unsorted', '--stdin', '--shortstat'], todo.map((c) => c.hash).join('\n') + '\n');
+      for (const d of parse(out)) known[d.hash] = [d.added, d.removed];
+    }
     for (const c of claude) {
-      const d = diffs.get(c.hash);
-      c.added = d?.added ?? 0;
-      c.removed = d?.removed ?? 0;
+      const n = known[c.hash]; // missing when git failed: asked again next run
+      [c.added, c.removed] = n || [0, 0];
+      if (n) lines[c.hash] = n;
     }
   });
+  await writeJSON(LINES_CACHE, { lines }, false); // this run's commits only, so it doesn't grow forever
   const stats = repos.map((dir, i) => summarize(dir, owns[i])).filter((r) => r.commits > 0);
   stats.sort((a, b) => b.claudeCommits - a.claudeCommits);
   const sum = (k) => stats.reduce((n, r) => n + r[k], 0);

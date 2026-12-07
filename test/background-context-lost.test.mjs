@@ -11,7 +11,8 @@ import { createBackground } from '../app/js/gl/background.js';
 const calls = {};
 const gl = new Proxy({}, { get: (_, k) => (...args) => { calls[k] = (calls[k] || 0) + 1; return args.length ? {} : 1; } });
 const canvas = Object.assign(new EventTarget(), { clientWidth: 4, clientHeight: 4, width: 0, height: 0, style: {}, getContext: () => gl });
-globalThis.window = { devicePixelRatio: 1 };
+globalThis.window = { devicePixelRatio: 1, addEventListener() {} };
+globalThis.ResizeObserver = class { observe() {} };
 
 test('the background survives a lost WebGL context', () => {
   const bg = createBackground(canvas);

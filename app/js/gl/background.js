@@ -103,7 +103,7 @@ export function createBackground(canvas, { landUrl, scale = 1 } = {}) {
   // Without preventDefault the browser never gives it back and the background stays black.
   let lost = false;
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); lost = true; });
-  canvas.addEventListener('webglcontextrestored', () => { init(); lost = false; });
+  canvas.addEventListener('webglcontextrestored', () => { init(); lost = false; lastStill = null; });
 
   const palCache = new Map();
   const pal = (name) => {
@@ -112,7 +112,12 @@ export function createBackground(canvas, { landUrl, scale = 1 } = {}) {
   };
 
   let dpr = 1;
+  // The size is read only after a change: reading it every frame can force a layout.
+  let sized = false;
+  new ResizeObserver(() => { sized = false; }).observe(canvas);
+  window.addEventListener('resize', () => { sized = false; }); // also a zoom or a screen with another pixel ratio
   function resize() {
+    sized = true;
     dpr = Math.min(window.devicePixelRatio || 1, 2) * scale;
     const w = Math.round(canvas.clientWidth * dpr);
     const h = Math.round(canvas.clientHeight * dpr);
@@ -141,9 +146,10 @@ export function createBackground(canvas, { landUrl, scale = 1 } = {}) {
 
   const t0 = performance.now();
   let last = t0;
+  let lastStill = null;
   function draw(beat = 0) {
     if (lost) return;
-    resize();
+    if (!sized) resize();
     const now = performance.now();
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
@@ -159,6 +165,14 @@ export function createBackground(canvas, { landUrl, scale = 1 } = {}) {
       shiftB = fade.dir * DRIFT * (1 - mix);
       if (t >= 1) { fade = null; leaving = null; mix = 1; shiftA = shiftB = 0; }
     }
+
+    // An empty scene changes only with the grain, re-rolled 24 times a second (never at fx 0):
+    // the other frames would paint the same picture again.
+    if (!fade && current?.scene === 'none') {
+      const still = `${current.start}:${current.fx}:${current.fx ? Math.floor(((now - t0) / 1000) * 24) : 0}:${canvas.width}x${canvas.height}`;
+      if (still === lastStill) return;
+      lastStill = still;
+    } else lastStill = null;
 
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.uniform2f(U.uRes, canvas.width, canvas.height);

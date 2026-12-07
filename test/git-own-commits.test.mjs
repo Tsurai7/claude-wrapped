@@ -12,7 +12,7 @@ import { tmpdir } from 'node:os';
 const home = mkdtempSync(join(tmpdir(), 'wrapped-git-'));
 after(() => rmSync(home, { recursive: true, force: true }));
 writeFileSync(join(home, 'gitconfig'), '');
-Object.assign(process.env, { HOME: home, USERPROFILE: home, WRAPPED_NO_CONFIG: '1', WRAPPED_YEAR: '2026', GIT_CONFIG_GLOBAL: join(home, 'gitconfig'), GIT_CONFIG_NOSYSTEM: '1' });
+Object.assign(process.env, { HOME: home, USERPROFILE: home, WRAPPED_HOME: join(home, 'wrapped'), WRAPPED_NO_CONFIG: '1', WRAPPED_YEAR: '2026', GIT_CONFIG_GLOBAL: join(home, 'gitconfig'), GIT_CONFIG_NOSYSTEM: '1' });
 
 const git = (dir, args, env = {}) => execFileSync('git', ['-C', dir, ...args], { env: { ...process.env, ...env } });
 function repo(name, email, authors) {

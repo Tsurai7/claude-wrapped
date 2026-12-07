@@ -3,7 +3,8 @@
 // the sound button only flipped its icon. iOS also pauses the audio on a lock screen or a call,
 // and nothing resumed it. Target state: a gesture starts the music when nothing plays yet, the
 // sound button turns it on, and coming back to the page, touching it or turning the sound back
-// on resumes paused audio.
+// on resumes paused audio. The music also kept playing in a hidden tab: there it pauses, and it
+// resumes on return.
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -17,6 +18,7 @@ class FakeAudioContext {
     return new Proxy(this, { get: (t, k) => (k in t ? t[k] : node()) });
   }
   resume() { this.resumes++; this.state = 'running'; return Promise.resolve(); }
+  suspend() { this.state = 'suspended'; return Promise.resolve(); }
 }
 globalThis.window = { AudioContext: FakeAudioContext };
 globalThis.document = Object.assign(new EventTarget(), { hidden: false });
@@ -64,5 +66,15 @@ test('turning the sound back on resumes audio iOS paused', () => {
   made[0].state = 'interrupted';
   music.toggleMute();
   assert.equal(music.toggleMute(), false);
+  assert.equal(made[0].state, 'running');
+});
+
+test('a hidden tab pauses the music until the page is back', () => {
+  createMusic().wake();
+  document.hidden = true;
+  document.dispatchEvent(new Event('visibilitychange'));
+  assert.equal(made[0].state, 'suspended');
+  document.hidden = false;
+  document.dispatchEvent(new Event('visibilitychange'));
   assert.equal(made[0].state, 'running');
 });

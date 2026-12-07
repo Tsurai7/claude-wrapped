@@ -115,7 +115,11 @@ export function createBackground(canvas, { landUrl, scale = 1 } = {}) {
   // The size is read only after a change: reading it every frame can force a layout.
   let sized = false;
   new ResizeObserver(() => { sized = false; }).observe(canvas);
-  window.addEventListener('resize', () => { sized = false; }); // also a zoom or a screen with another pixel ratio
+  window.addEventListener('resize', () => { sized = false; }); // also a zoom
+  // A window moved to a screen with another pixel ratio keeps its size and fires neither.
+  const watchRatio = () => window.matchMedia?.(`(resolution: ${window.devicePixelRatio || 1}dppx)`)
+    .addEventListener('change', () => { sized = false; watchRatio(); }, { once: true });
+  watchRatio();
   function resize() {
     sized = true;
     dpr = Math.min(window.devicePixelRatio || 1, 2) * scale;

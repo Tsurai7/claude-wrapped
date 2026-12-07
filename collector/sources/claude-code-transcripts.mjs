@@ -11,7 +11,7 @@ import { HOME, RAW, YEAR, bump, mergeCounts, readJSON, writeJSON, log } from '..
 
 const PROJECTS = join(HOME, '.claude', 'projects');
 const CACHE = join(RAW, '.cache', 'transcripts.json');
-const CACHE_VERSION = 9;
+const CACHE_VERSION = 10;
 const PROMPT_MAX = 4000; // a pasted log is not worth caching whole
 // Claude's catchphrase, in either language of the Wrapped.
 const ABSOLUTELY_RIGHT = /absolutely right|(?:абсолютно|совершенно|полностью) прав(?:а|ы)?(?!\p{L})/iu;

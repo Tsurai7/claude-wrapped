@@ -41,7 +41,8 @@ async function storeOf(dir) {
   return realpath(store).catch(() => store);
 }
 
-// A commit's line counts never change, so diffs from earlier runs are kept by hash.
+// A commit's line counts don't change between runs, so diffs from earlier runs are kept by
+// hash. (A new diff.algorithm or a deepened shallow clone can move them: `--fresh` recounts.)
 const LINES_CACHE = join(RAW, '.cache', 'git-lines.json');
 
 const SEP = '\u001e';
@@ -58,7 +59,7 @@ function gitLog(dir, args, input) {
   });
   // git can exit before reading stdin; the EPIPE would otherwise crash the collector
   if (input != null) p.child.stdin.on('error', () => {}).end(input);
-  return p.then((r) => r.stdout, () => '');
+  return p.then((r) => r.stdout, () => null);
 }
 
 function parse(stdout) {
@@ -107,9 +108,16 @@ export async function collectGit({ fresh = false } = {}) {
   repos.sort();
   // Pass 1, no diffs: diffing every commit of every worktree was most of the time.
   const stores = await Promise.all(repos.map(storeOf));
-  const logs = await pool(repos.map((dir, i) => [dir, i]), ([dir, i]) => (stores.indexOf(stores[i]) === i
-    ? gitLog(dir, ['--all', `--since=${YEAR}-01-01`, `--until=${YEAR + 1}-01-01`])
-    : ''));
+  const byStore = new Map();
+  stores.forEach((s, i) => byStore.set(s, [...(byStore.get(s) || []), i]));
+  const logs = repos.map(() => '');
+  // git can refuse one checkout (a broken worktree, "dubious ownership"): the next one lists the same commits
+  await pool([...byStore.values()], async (checkouts) => {
+    for (const i of checkouts) {
+      const out = await gitLog(repos[i], ['--all', `--since=${YEAR}-01-01`, `--until=${YEAR + 1}-01-01`]);
+      if (out !== null) { logs[i] = out; return; }
+    }
+  });
   // Worktrees and clones share history: count every commit once, globally (first repo in sorted order wins).
   const seen = new Set();
   const firsts = logs.map((out) => parse(out).filter((c) => !seen.has(c.hash) && seen.add(c.hash)));
@@ -134,7 +142,7 @@ export async function collectGit({ fresh = false } = {}) {
     const todo = claude.filter((c) => !known[c.hash]);
     if (todo.length) {
       const out = await gitLog(dir, ['--no-walk=unsorted', '--stdin', '--shortstat'], todo.map((c) => c.hash).join('\n') + '\n');
-      for (const d of parse(out)) known[d.hash] = [d.added, d.removed];
+      for (const d of parse(out || '')) known[d.hash] = [d.added, d.removed];
     }
     for (const c of claude) {
       const n = known[c.hash]; // missing when git failed: asked again next run

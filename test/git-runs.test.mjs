@@ -1,8 +1,9 @@
-// The git step was most of every repeated collect (about 6 of 6.5 s on a real machine): it ran
+// The git step was most of every repeated collect (about 8 of 8.5 s on a real machine): it ran
 // `git log --all` in every worktree of a repo, although all of them list the same commits, and
 // diffed every Claude commit again on each run, although a commit's line counts never change.
 // Target state: one log per repo however many worktrees it has, no diff for a commit already
-// counted, and the same numbers as a run without the cache.
+// counted, and the same numbers as a run without the cache, also when git refuses the
+// checkout that would run the log.
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -61,4 +62,11 @@ test('one log per repo with worktrees, and no diff twice', { skip: !posix && 'ne
 
   assert.deepEqual(summary(await collectGit({ fresh: true })), expected);
   assert.equal(runs(/--shortstat/), 1);
+});
+
+test('a checkout git refuses does not hide the commits of its repo', { skip: !posix && 'needs a POSIX shell for the git wrapper' }, async () => {
+  const { collectGit } = await import('../collector/sources/git.mjs');
+  git(app, 'worktree', 'add', '-q', '-b', 'broken', join(home, 'code', 'a-broken')); // sorts first
+  writeFileSync(join(app, '.git', 'worktrees', 'a-broken', 'HEAD'), 'not a ref\n');
+  assert.deepEqual(summary(await collectGit({ fresh: true })), { repos: ['app'], commits: 2, claudeCommits: 2, claudeAdded: 5 });
 });

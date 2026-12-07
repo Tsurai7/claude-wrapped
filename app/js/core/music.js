@@ -150,7 +150,7 @@ export function createMusic() {
   // In a hidden tab nobody sees the stories, so the soundtrack stops too (and its CPU work).
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) resume();
-    else if (ctx?.state === 'running') ctx.suspend();
+    else if (ctx?.state === 'running') ctx.suspend().catch(() => {});
   });
 
   function schedule() {

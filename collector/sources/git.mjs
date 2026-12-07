@@ -1,4 +1,4 @@
-// Git: commits of the year in local repos, and which of them Claude co-authored
+// Git: the user's commits of the year in local repos, and which of them Claude co-authored
 // (a "Co-Authored-By: Claude …" trailer). Repos are found under a few common roots.
 import { execFile } from 'node:child_process';
 import { availableParallelism } from 'node:os';
@@ -29,14 +29,16 @@ async function findRepos() {
 }
 
 const SEP = '\u001e';
-const FORMAT = `--format=${SEP}%H%x09%aI%x09%B`;
+const FORMAT = `--format=${SEP}%H%x09%aI%x09%aE%x09%B`;
+
+const GIT_ENV = { ...process.env, GIT_NO_LAZY_FETCH: '1' };
 
 function gitLog(dir, args, input) {
   // a repo's own .git/config could make git run a program: gpg.program for signed commits, or
   // remote.*.uploadpack when a partial clone fetches missing files for a diff (GIT_NO_LAZY_FETCH)
   const p = run('git', ['-C', dir, 'log', '--no-show-signature', '--no-textconv', '--no-ext-diff', ...args, FORMAT], {
     maxBuffer: 256 * 1024 * 1024,
-    env: { ...process.env, GIT_NO_LAZY_FETCH: '1' },
+    env: GIT_ENV,
   });
   // git can exit before reading stdin; the EPIPE would otherwise crash the collector
   if (input != null) p.child.stdin.on('error', () => {}).end(input);
@@ -46,13 +48,14 @@ function gitLog(dir, args, input) {
 function parse(stdout) {
   return stdout.split(SEP).filter(Boolean).map((chunk) => {
     const [head, ...rest] = chunk.split('\n');
-    const [hash, date] = head.split('\t');
-    const body = [head.split('\t').slice(2).join('\t'), ...rest].join('\n');
+    const [hash, date, email = ''] = head.split('\t');
+    const body = [head.split('\t').slice(3).join('\t'), ...rest].join('\n');
     const stat = body.match(/(\d+) insertions?\(\+\)/);
     const del = body.match(/(\d+) deletions?\(-\)/);
     return {
       hash,
       date,
+      email: email.toLowerCase(),
       claude: /co-authored-by:\s*claude/i.test(body),
       added: stat ? +stat[1] : 0,
       removed: del ? +del[1] : 0,
@@ -90,7 +93,18 @@ export async function collectGit() {
   const logs = await pool(repos, (dir) => gitLog(dir, ['--all', `--since=${YEAR}-01-01`, `--until=${YEAR + 1}-01-01`]));
   // Worktrees and clones share history: count every commit once, globally (first repo in sorted order wins).
   const seen = new Set();
-  const owns = logs.map((out) => parse(out).filter((c) => !seen.has(c.hash) && seen.add(c.hash)));
+  const firsts = logs.map((out) => parse(out).filter((c) => !seen.has(c.hash) && seen.add(c.hash)));
+  // `--all` also lists colleagues' and upstream commits: keep the ones authored with the user's
+  // email for that repo, or the global one; a repo with neither keeps all, as before.
+  // The repo's email is looked up only where another author is left: a git process per repo
+  // costs seconds on some machines.
+  const email = (args) => run('git', args, { env: GIT_ENV }).then((r) => r.stdout.trim().toLowerCase(), () => '');
+  const globalEmail = await email(['config', '--global', '--includes', 'user.email']);
+  const owns = await pool(repos.map((dir, i) => [dir, firsts[i]]), async ([dir, commits]) => {
+    if (!commits.some((c) => c.email !== globalEmail)) return commits;
+    const mine = new Set([await email(['-C', dir, 'config', 'user.email']), globalEmail].filter(Boolean));
+    return mine.size ? commits.filter((c) => mine.has(c.email)) : commits;
+  });
   // Pass 2: line counts are only reported for Claude commits, so diff just those, once each.
   // Only real hashes go back to git: a message containing the separator byte parses into a fake
   // commit, and its text on stdin would make git fail for the whole repo.

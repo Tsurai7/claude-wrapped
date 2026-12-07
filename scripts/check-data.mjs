@@ -49,7 +49,7 @@ else ok(say(`${n(d.minutes.total)} минут, ${d.minutes.activeDays} акти�
 if (d.tokens?.total) ok(say(
   `${d.tokens.total >= 1e9 ? `${(d.tokens.total / 1e9).toFixed(1)} млрд` : `${n(d.tokens.total / 1e6)} млн`} токенов, по ценам API $${n(d.tokens.apiCostUSD)}${d.tokens.estimated ? ' (часть оценена)' : ''}`,
   `${d.tokens.total >= 1e9 ? `${(d.tokens.total / 1e9).toFixed(1)} billion` : `${n(d.tokens.total / 1e6)} million`} tokens, $${n(d.tokens.apiCostUSD)} at API prices${d.tokens.estimated ? ' (partly estimated)' : ''}`));
-if (d.age?.value) ok(say(`возраст по промптам: ${d.age.value}`, `prompt age: ${d.age.value}`));
+if (d.age?.value && d.words?.prompts) ok(say(`возраст по промптам: ${d.age.value}`, `prompt age: ${d.age.value}`));
 
 console.log(say('\nТемы', '\nTopics'));
 const g = d.genres || {};

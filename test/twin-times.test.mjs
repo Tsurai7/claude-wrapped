@@ -20,6 +20,12 @@ test('a half-hour zone gives the twin a real time and an 8.5 hour difference', (
   assert.deepEqual([e.theirs, tr('twin.hours', { n: e.hours })], [`1:42${NBSP}PM`, '8.5 hours']);
 });
 
+test('a peak earlier in the day than the twin\'s wraps around midnight', () => {
+  setLang('ru');
+  const t = twinTimes({ twin: { yourPeak: 2, twinPeak: 20 }, persona: { peakTime: '02:30' } });
+  assert.deepEqual([t.theirs, tr('twin.hours', { n: t.hours })], ['20:30', '6 часов']);
+});
+
 test('whole-hour differences take the Russian word form of the number', () => {
   setLang('ru');
   assert.deepEqual([1, 4, 11, 21, 22].map((n) => tr('twin.hours', { n })), ['1 час', '4 часа', '11 часов', '21 час', '22 часа']);

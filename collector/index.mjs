@@ -3,7 +3,7 @@
 // claude.ai (data/raw/claude-web.json, see collector/browser/), and writes
 // data/wrapped.json for the app. Personal data stays in data/ (git-ignored).
 import { join } from 'node:path';
-import { readdir, stat, mkdir } from 'node:fs/promises';
+import { readdir, stat, mkdir, copyFile } from 'node:fs/promises';
 import { collectTranscripts } from './sources/claude-code-transcripts.mjs';
 import { collectHistory } from './sources/claude-code-history.mjs';
 import { collectLocalConfig } from './sources/local-config.mjs';
@@ -58,8 +58,13 @@ async function adoptDownload() {
   const since = (await exists(snippet)) ? (await stat(snippet)).mtimeMs : Infinity;
   if (best && best.mtimeMs > Math.max(current, since)) {
     await mkdir(RAW, { recursive: true });
-    await moveFile(join(dir, best.f), target); // chat titles and prompts stay only in data/
-    log(say(`claude.ai export: перенесён из ~/Downloads/${best.f}`, `claude.ai export: moved from ~/Downloads/${best.f}`));
+    const from = join(dir, best.f);
+    // chat titles and prompts stay only in data/; on Windows the browser or an antivirus can
+    // still hold the download, and then it is copied, as before, rather than stop the run
+    const moved = await moveFile(from, target).then(() => true, () => copyFile(from, target).then(() => false));
+    log(moved
+      ? say(`claude.ai export: перенесён из ~/Downloads/${best.f}`, `claude.ai export: moved from ~/Downloads/${best.f}`)
+      : say(`claude.ai export: скопирован из ~/Downloads/${best.f}, удали его оттуда сам`, `claude.ai export: copied from ~/Downloads/${best.f}, delete it there yourself`));
   }
 }
 await adoptDownload();

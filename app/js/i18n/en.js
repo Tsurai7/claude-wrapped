@@ -157,6 +157,7 @@ export default {
   'twin.factMine': 'You write most at',
   'twin.factTheirs': 'The time there',
   'twin.factDiff': 'Time difference',
+  // not p(): it rounds, and 0.5 would read "0.5 hour"
   'twin.hours': ({ n }) => `${dec(n, 0, 2)} ${n === 1 ? 'hour' : 'hours'}`,
   'twin.factFirst': 'First chat with Claude',
   'twin.pair': ({ a, b }) => `${a} and ${b}`,

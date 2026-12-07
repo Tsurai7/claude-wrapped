@@ -195,6 +195,7 @@ export function createMusic() {
       if (!ctx) { this.start(); return muted; } // nothing plays yet: the button turns the sound on
       muted = !muted;
       out.gain.setTargetAtTime(muted ? 0 : 0.7, ctx.currentTime, 0.08);
+      if (!muted) resume(); // a tap on "sound on" after iOS paused the audio
       return muted;
     },
     /** 0..1 pulse that decays after each kick; a slow swell when there is no kick. */

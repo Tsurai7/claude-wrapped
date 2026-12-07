@@ -158,6 +158,7 @@ export default {
   'twin.factMine': 'Ты чаще всего пишешь в',
   'twin.factTheirs': 'В это время там',
   'twin.factDiff': 'Разница во времени',
+  // a fraction ("8,5" from a half-hour time zone) always takes "часа"
   'twin.hours': ({ n }) => `${dec(n, 0, 2)} ${Number.isInteger(n) ? plural(n, 'час', 'часа', 'часов') : 'часа'}`,
   'twin.factFirst': 'Первый чат с Claude',
   'twin.pair': ({ a, b }) => `${a} и ${b}`,

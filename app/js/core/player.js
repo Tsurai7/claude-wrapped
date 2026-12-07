@@ -12,6 +12,18 @@ import { tr } from '../i18n/index.js';
 const SLIDE_MS = 720;
 const SETTLE_MS = 520;
 
+const muteKey = (e) => e.key === 'm' || e.key === 'ь';
+
+/**
+ * Home starts the music, but a reload resumes mid-story (#id) and skips it: then any touch or
+ * key starts it. pointerup, not pointerdown: a touch counts as a user gesture only when it ends.
+ * The sound button and the M key are left to toggleMute, which starts the music itself.
+ */
+export function wakeOnGesture(music, target = window) {
+  const wake = (e) => { if (!muteKey(e) && !e.target?.closest?.('.mute')) music.wake(); };
+  for (const type of ['pointerup', 'keydown']) target.addEventListener(type, wake, true);
+}
+
 export function createPlayer({ root, stories, data, bg, music }) {
   const stage = h('div.stage');
   const progress = h('div.progress', h('div.progress-fill'));
@@ -27,11 +39,7 @@ export function createPlayer({ root, stories, data, bg, music }) {
   let current = null; // { story, el, abort, ctx }
   let busy = false;
 
-  // Home starts the music, but a reload resumes mid-story (#id) and skips it: the first touch
-  // or key starts it then. The sound button and the M key go to toggleMute, which starts it.
-  const muteKey = (e) => e.key === 'm' || e.key === 'ь';
-  const wake = (e) => { if (!muteKey(e) && !e.target.closest?.('.mute')) music.wake(); };
-  for (const type of ['pointerdown', 'pointerup', 'keydown']) window.addEventListener(type, wake, true);
+  wakeOnGesture(music);
 
   (function loop() {
     bg.draw(music.pulse());

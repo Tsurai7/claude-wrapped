@@ -117,8 +117,9 @@ let prepared = null;
 export function prepareSummary(data, opts) {
   if (prepared?.data !== data) {
     const file = renderSummary(data, opts)
-      .then((canvas) => new Promise((res) => canvas.toBlob(res, 'image/png')))
+      .then((canvas) => new Promise((res, rej) => canvas.toBlob((b) => (b ? res(b) : rej(new Error('toBlob'))), 'image/png')))
       .then((blob) => new File([blob], `claude-wrapped-${data.meta.year}.png`, { type: 'image/png' }));
+    file.catch(() => { if (prepared?.file === file) prepared = null; }); // a failed card is drawn again on the next tap
     prepared = { data, file };
   }
   return prepared.file;
@@ -135,7 +136,7 @@ export async function shareFile(file, title) {
       await navigator.share({ files: [file], title });
       return 'shared';
     } catch (e) {
-      if (e.name === 'AbortError') return 'cancelled'; // the user closed the sheet
+      if (e.name === 'AbortError') return 'cancelled'; // the user closed the sheet (rarely: it had no apps to offer)
     }
   }
   const a = document.createElement('a');

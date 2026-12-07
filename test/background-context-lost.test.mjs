@@ -27,4 +27,5 @@ test('the background survives a lost WebGL context', () => {
   canvas.dispatchEvent(new Event('webglcontextrestored'));
   bg.draw();
   assert.deepEqual([calls.createProgram, calls.drawArrays], [2, 2]);
+  assert.equal(calls.uniform3fv, 2, 'the background colour is set once per context');
 });

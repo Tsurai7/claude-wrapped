@@ -53,7 +53,7 @@ export const summary = {
     async onClick({ data, root }) {
       const btn = root.querySelector('.cta .pill-btn');
       if (btn) btn.textContent = tr('share.drawing');
-      const how = await shareSummary(data, { imageSrc: heroImage(data, 600) });
+      const how = await shareSummary(data, { imageSrc: heroImage(data, 600) }).catch(() => 'cancelled');
       if (!btn) return;
       btn.textContent = tr({ shared: 'share.done', downloaded: 'share.saved', cancelled: 'share.cta' }[how]);
       if (how !== 'cancelled') setTimeout(() => { btn.textContent = tr('share.cta'); }, 2500);
@@ -80,7 +80,8 @@ export const summary = {
     hide(x.rows);
     await animate(x.card, [{ opacity: 0, transform: 'translateY(30%) scale(.9)' }, { opacity: 1, transform: 'none' }], { duration: 900, easing: EASE_CSS.spring }, signal);
     await stagger(x.rows, { gap: 110, y: 16, blur: 6 }, signal);
-    prepareSummary(data, { imageSrc: heroImage(data, 600) }); // after the animation: drawing blocks the page for a moment
+    // after the animation: drawing blocks the page for a moment; a failure is retried on the tap
+    prepareSummary(data, { imageSrc: heroImage(data, 600) }).catch(() => {});
   },
 };
 

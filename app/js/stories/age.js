@@ -6,7 +6,8 @@ import { blurIn, reveal, countUp, hide, wait, ease, setDigits, settleDigits } fr
 import { layer } from '../gl/background.js';
 import { tr } from '../i18n/index.js';
 
-// The age is read from Claude Code prompts; with none it would be the formula's starting value.
+// The age is read from Claude Code prompts (their length, thanks, slang); with none, only the
+// night hours would move it, and "age by your prompts" would be made up.
 const noPrompts = (d) => !d.words?.prompts;
 
 export const ageIntro = {

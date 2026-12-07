@@ -92,6 +92,8 @@ Create `wrapped.config.json` in the folder; every field is optional:
 - **Keeps your system language.** The agent used to switch the app to Russian when you wrote to it in Russian. Now the language follows the system unless you ask for the other one.
 - **Jump to any screen.** On a computer, a rail of marks sits to the left of the app: hover a mark to see the screen's name, click it to jump there. On a phone, the ☰ button opens a list of all screens.
 - **Open it on your phone, and only yours.** `npm run phone` collects your data, then prints a QR code and a link with a key that changes every run. Only the device that opened the link gets in, and Ctrl+C ends access. See [Open it on your phone](#open-it-on-your-phone).
+- **Install in one command, no Node needed.** Every release ships ready-made programs for macOS, Linux and Windows; one `curl` or PowerShell line installs the right one. See [Install in one command](#install-in-one-command-no-node-git-or-npm).
+- **Numbers you can trust.** A resumed session repeats the replies of the one it continues, so their tokens and tools counted twice (a quarter of all tokens on one real history); now each reply counts once. Git stats count only your own commits, not your colleagues' in the same repo. Very long replies keep their tokens, and switching the year no longer shows the previous year from the cache.
 - `npm start` opens the browser by itself. A long "word of the year" now fits the screen.
 
 ## Preview

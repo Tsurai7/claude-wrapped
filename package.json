@@ -1,6 +1,6 @@
 {
   "name": "claude-wrapped-2026",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "private": true,
   "description": "Your year with Claude, told like a music-app year-in-review. A local, mobile-first web app.",
   "type": "module",
